@@ -111,7 +111,8 @@
         }
       ],
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/with-local-build-number"
     ],
     "experiments": {
       "typedRoutes": true,
