@@ -9,6 +9,7 @@ import { LeaderboardBox } from "@/components/pages/race-dashboard/leaderboard-bo
 import { ManagerScreen } from "@/components/pages/race-dashboard/manager-screen";
 import { MapBox } from "@/components/pages/race-dashboard/map-box";
 import { PositionBox } from "@/components/pages/race-dashboard/position-box";
+import { RadarBox } from "@/components/pages/race-dashboard/radar-box";
 import { RpmBar } from "@/components/pages/race-dashboard/rpm-bar";
 import { SectorBox } from "@/components/pages/race-dashboard/sector-box";
 import { TimesBox } from "@/components/pages/race-dashboard/times-box";
@@ -142,8 +143,10 @@ export default function TelemetryDashboardScreen() {
 
   // Exact viewport width, measured from the real container (not window dims),
   // so pages are pixel-exact and the dashboard never pokes past the right edge.
-  // Pages: [0] Manager (left) | [1] Dashboard | [2] Map (right).
+  // Pages: [0] Manager (left) | [1] Dashboard | [2] Map | [3] Radar (right),
+  // the radar only in a server session, as it needs everyone's positions.
   // The pager opens on the dashboard (index 1), so translateX starts at -pageW.
+  const lastPage = token ? 3 : 2;
   const pageW = useSharedValue(0);
   const translateX = useSharedValue(0);
   const onLayout = (e: LayoutChangeEvent) => {
@@ -173,14 +176,14 @@ export default function TelemetryDashboardScreen() {
       scheduleOnRN(setSwiping, true);
     })
     .onUpdate((e) => {
-      translateX.value = Math.max(-pageW.value * 2, Math.min(0, panStartX.value + e.translationX));
+      translateX.value = Math.max(-pageW.value * lastPage, Math.min(0, panStartX.value + e.translationX));
     })
     .onEnd((e) => {
       const w = pageW.value;
       let idx = Math.round(-translateX.value / w);
       if (e.velocityX < -500) idx += 1;
       else if (e.velocityX > 500) idx -= 1;
-      idx = Math.max(0, Math.min(2, idx));
+      idx = Math.max(0, Math.min(lastPage, idx));
       // withTiming + ease-out: settles exactly on target, no spring overshoot/jiggle.
       translateX.value = withTiming(
         -idx * w,
@@ -195,7 +198,7 @@ export default function TelemetryDashboardScreen() {
       );
     });
   const pagerStyle = useAnimatedStyle(() => ({
-    width: pageW.value * 3,
+    width: pageW.value * (lastPage + 1),
     transform: [{ translateX: translateX.value }],
   }));
   const [directorMessage] = useState<DirectorMessage>({
@@ -310,6 +313,9 @@ export default function TelemetryDashboardScreen() {
                 </>
               ) : null}
             </View>
+
+            {/* Swipe-right page — Proximity radar, server session only. */}
+            {token ? <View style={[styles.root, pad]}>{shows(3) ? <RadarBox /> : null}</View> : null}
           </Animated.View>
         </View>
       </GestureDetector>
