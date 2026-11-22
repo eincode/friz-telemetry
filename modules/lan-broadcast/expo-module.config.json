@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LanBroadcastModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.lanbroadcast.LanBroadcastModule"]
+  }
+}

@@ -6,10 +6,11 @@ import {
 } from "@/constants/telemetry";
 import { Buffer } from "buffer";
 import type { Socket } from "react-native-udp";
+import { Platform } from "react-native";
 import dgram from "react-native-udp";
 import { decryptPacket } from "./decode";
 import { parseTelemetry } from "./parse";
-import { getSubnetBroadcastAddress } from "./subnetBroadcast";
+import { getBroadcastTargets } from "./subnetBroadcast";
 import { GT7Telemetry } from "./types";
 import { detectVersion } from "./version";
 
@@ -19,7 +20,12 @@ export type OnRawTelemetry = (encrypted: Uint8Array) => void;
 export type OnError = (err: Error) => void;
 export type OnDiscover = (ip: string) => void;
 
-const BROADCAST_ADDR = "255.255.255.255";
+/**
+ * How often discovery re-sends its broadcast until the console answers. A
+ * single datagram is easily lost, and the console may only join the network
+ * (or the phone's hotspot) after discovery starts.
+ */
+const DISCOVERY_RETRY_MS = 1000;
 
 // Small buffer to let the OS fully release the discovery socket's port
 // before the telemetry socket binds to the same port. Native `close()` on
@@ -91,11 +97,13 @@ export function startGT7Discovery(
 
   let lockedIp: string | null = null;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  let discoveryTimer: ReturnType<typeof setInterval> | null = null;
 
   // Tracked at this outer scope so close() can tear down whichever socket
   // happens to be active, regardless of which phase we're in.
   let discoverySock: Socket | null = null;
   let telemetrySock: Socket | null = null;
+  const probeSocks = new Set<Socket>();
 
   const sendOn = (
     sock: Socket,
@@ -106,8 +114,13 @@ export function startGT7Discovery(
     const buf = Buffer.from([byte]);
     sock.send(buf, 0, buf.length, HEARTBEAT_PORT, targetIp, (err?: Error) => {
       if (closed) return;
-      if (err) console.warn("GT7 heartbeat send error:", err);
+      if (err) console.warn(`GT7 heartbeat send error (${targetIp}):`, err);
     });
+  };
+
+  const stopDiscoveryTimer = () => {
+    if (discoveryTimer) clearInterval(discoveryTimer);
+    discoveryTimer = null;
   };
 
   // --- Phase 2: telemetry socket — unicast only, NEVER calls setBroadcast.
@@ -138,25 +151,36 @@ export function startGT7Discovery(
     });
   };
 
-  // --- Phase 1: short-lived discovery socket — broadcast only, closed
-  // immediately after the first reply so it never lingers in a
-  // broadcast-tainted state.
+  // --- Phase 1: discovery. A listener on the telemetry port waits for the
+  // console's first packet; it never sends and never enables broadcast.
+  // Each heartbeat broadcast goes out on its own throwaway probe socket,
+  // because on iOS (GCDAsyncUdpSocket) one failed send — e.g. "no route to
+  // host" for 255.255.255.255, or a hotspot subnet that isn't up — closes the
+  // whole socket silently. Sharing one socket meant a single bad target took
+  // down the socket waiting for the console's reply.
   const runDiscovery = () => {
     if (discoveryStarted || closed) return;
     discoveryStarted = true;
 
-    const sock: Socket = dgram.createSocket({ type: "udp4" });
-    discoverySock = sock;
+    const listener: Socket = dgram.createSocket({ type: "udp4" });
+    discoverySock = listener;
     let discoveryDone = false;
 
+    const closeProbes = () => {
+      probeSocks.forEach((probe) => probe.close());
+      probeSocks.clear();
+    };
+
     const finishDiscovery = (ip: string, firstPacket: Uint8Array) => {
-      if (discoveryDone) return;
+      if (discoveryDone || closed) return;
       discoveryDone = true;
+      stopDiscoveryTimer();
+      closeProbes();
 
       lockedIp = ip;
       onDiscover?.(ip);
 
-      sock.close(() => {
+      listener.close(() => {
         discoverySock = null;
         if (closed) return;
         // The first reply is already valid telemetry — use it immediately
@@ -166,27 +190,63 @@ export function startGT7Discovery(
       });
     };
 
-    sock.on("error", (err: Error) => {
+    const onReply = (msg: Uint8Array, rinfo: { address: string }) => {
+      if (closed || discoveryDone) return;
+      // Only a GT7 telemetry packet identifies the console.
+      if (!detectVersion(msg.length)) return;
+      finishDiscovery(rinfo.address, msg);
+    };
+
+    listener.on("error", (err: Error) => {
       if (closed || discoveryDone) return;
       onError?.(err);
     });
+    listener.on("message", onReply);
 
-    sock.on("message", (msg: Uint8Array, rinfo) => {
-      if (closed || discoveryDone) return;
-      finishDiscovery(rinfo.address, msg);
-    });
-
-    sock.bind(TELEMETRY_PORT, "0.0.0.0", () => {
-      if (closed) return;
-      try {
-        sock.setBroadcast(true);
-      } catch (err) {
-        onError?.(err instanceof Error ? err : new Error(String(err)));
-        return;
-      }
-      getSubnetBroadcastAddress().then((addr) => {
-        sendOn(sock, addr ?? BROADCAST_ADDR); // fall back to limited broadcast if IP lookup fails
+    /**
+     * One heartbeat to one broadcast address, from a fresh socket. It also
+     * listens, in case the console answers the sender's port rather than the
+     * telemetry port. Its failures only cost this one target.
+     */
+    const probe = (addr: string) => {
+      const sock: Socket = dgram.createSocket({ type: "udp4" });
+      probeSocks.add(sock);
+      sock.on("error", (err: Error) => {
+        if (__DEV__ && !closed && !discoveryDone) console.warn(`GT7 discovery probe (${addr}):`, err);
       });
+      sock.on("message", onReply);
+      sock.bind(0, "0.0.0.0", () => {
+        if (closed || discoveryDone || !probeSocks.has(sock)) return;
+        // Android sockets allow broadcast by default, and there setBroadcast
+        // must not be called: react-native-udp starts a blocking receive()
+        // as soon as the socket is bound, and DatagramSocket.setBroadcast
+        // waits on the same lock, i.e. until a packet arrives. A probe never
+        // gets one, so the call hangs and holds one of react-native-udp's two
+        // worker threads; two of them stall every UDP socket in the app.
+        if (Platform.OS !== "android") {
+          try {
+            sock.setBroadcast(true);
+          } catch {
+            return;
+          }
+        }
+        sendOn(sock, addr);
+      });
+    };
+
+    listener.bind(TELEMETRY_PORT, "0.0.0.0", () => {
+      if (closed) return;
+      // Targets are looked up again each round: interfaces come and go,
+      // e.g. a hotspot turned on while discovery is already running.
+      const broadcastRound = () => {
+        getBroadcastTargets().then((targets) => {
+          if (closed || discoveryDone) return;
+          closeProbes(); // last round's probes have had their chance
+          targets.forEach(probe);
+        });
+      };
+      broadcastRound();
+      discoveryTimer = setInterval(broadcastRound, DISCOVERY_RETRY_MS);
     });
   };
 
@@ -199,10 +259,13 @@ export function startGT7Discovery(
     getLockedIp: () => lockedIp,
     close: () => {
       closed = true;
+      stopDiscoveryTimer();
       if (heartbeatTimer) {
         clearInterval(heartbeatTimer);
         heartbeatTimer = null;
       }
+      probeSocks.forEach((probe) => probe.close());
+      probeSocks.clear();
       discoverySock?.close();
       discoverySock = null;
       telemetrySock?.close();
