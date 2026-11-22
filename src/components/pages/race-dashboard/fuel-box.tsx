@@ -1,21 +1,41 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
 
 import { Box } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Radius, Type } from "@/constants/theme";
+
+/** Readout color for a tank level: coral when low, amber when getting there. */
+export function fuelLevelColor(percent: number): string {
+  return percent <= 20 ? Palette.error : percent <= 35 ? Palette.warning : Palette.onSurface;
+}
+
+/**
+ * Rounded fuel gauge with a tick at the 20% reserve line. Amber is the fuel
+ * color; it turns coral once the tank (or the projection) is critical.
+ */
+export function FuelGauge({ percent, critical }: { percent: number; critical: boolean }) {
+  return (
+    <View style={styles.fuelTrack}>
+      <View
+        style={[
+          styles.fuelFill,
+          {
+            width: `${Math.max(0, Math.min(100, percent))}%`,
+            backgroundColor: critical ? Palette.error : Palette.warning,
+          },
+        ]}
+      />
+      <View style={styles.fuelReserve} />
+    </View>
+  );
+}
 
 export function FuelBox({
   currentFuelPercent,
 }: {
   currentFuelPercent: number;
 }) {
-  const fuelColor =
-    currentFuelPercent <= 20
-      ? "#FF6E5E"
-      : currentFuelPercent <= 35
-        ? "#FFB03A"
-        : Colors.text;
+  const fuelColor = fuelLevelColor(currentFuelPercent);
 
   return (
     <Box
@@ -23,63 +43,37 @@ export function FuelBox({
       label="FUEL"
       right={
         <View style={styles.baseline}>
-          <ThemedText
-            type="display"
-            style={[
-              styles.fuelValue,
-              { color: fuelColor, marginTop: "-30%", marginBottom: "-20%" },
-            ]}
-          >
+          <ThemedText style={[styles.fuelValue, { color: fuelColor }]}>
             {Math.round(currentFuelPercent)}
           </ThemedText>
-          <ThemedText type="data" style={styles.ofValue}>
-            %
-          </ThemedText>
+          <ThemedText style={styles.ofValue}>%</ThemedText>
         </View>
       }
       style={{ flex: 1, justifyContent: "space-between" }}
     >
-      <View style={styles.fuelTrack}>
-        <LinearGradient
-          colors={["#8A7C2A", fuelColor]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={{
-            height: "100%",
-            width: `${Math.max(0, Math.min(100, currentFuelPercent))}%`,
-          }}
-        />
-        <View style={styles.fuelReserve} />
-      </View>
+      <FuelGauge percent={currentFuelPercent} critical={currentFuelPercent <= 20} />
     </Box>
   );
 }
 
 const styles = StyleSheet.create({
-  baseline: { flexDirection: "row", alignItems: "baseline", gap: 3 },
-  fuelValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 30,
-  },
-  ofValue: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 12,
-    color: "#6B7580",
-  },
+  baseline: { flexDirection: "row", alignItems: "baseline", gap: 2 },
+  fuelValue: { ...Type.monoLg },
+  ofValue: { ...Type.monoSm, color: Palette.onSurfaceVariant },
   fuelTrack: {
-    height: 12,
+    height: 8,
     flexDirection: "row",
-    backgroundColor: "#15181C",
-    borderWidth: 1,
-    borderColor: "#23272C",
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.9),
     overflow: "hidden",
   },
+  fuelFill: { height: "100%", borderRadius: Radius.full },
   fuelReserve: {
     position: "absolute",
     left: "20%",
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: alpha(Palette.onSurface, 0.22),
   },
 });

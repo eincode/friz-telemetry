@@ -1,8 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
 
+import { boxLabelStyle, BOX_PADDING } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, HUE } from "@/constants/theme";
+import { GlassCard } from "@/components/ui/glass-card";
+import { alpha, Fonts, HUE, Palette, Radius } from "@/constants/theme";
+
+/** Soft pedal fills: emerald throttle, coral brake, easing in from the left. */
+export const PEDAL_FILL: Record<"brake" | "throttle", [string, string]> = {
+  throttle: [alpha(Palette.secondary, 0.5), Palette.secondary],
+  brake: [alpha(Palette.error, 0.5), Palette.error],
+};
 
 export function InputBar({
   hue,
@@ -16,67 +24,45 @@ export function InputBar({
   colors: [string, string];
 }) {
   return (
-    <View
-      style={[styles.box, styles.inputBox, { borderColor: HUE[hue].border }]}
-    >
+    <GlassCard padding={BOX_PADDING} style={styles.inputBox}>
       <View style={styles.inputHead}>
-        <ThemedText
-          type="data"
-          style={[styles.boxLabel, { color: HUE[hue].label }]}
-        >
-          {label}
-        </ThemedText>
-        <ThemedText type="display" style={styles.inputValue}>
-          {Math.round(value)}%
-        </ThemedText>
+        <ThemedText style={[styles.boxLabel, { color: HUE[hue].label }]}>{label}</ThemedText>
+        <ThemedText style={styles.inputValue}>{Math.round(value)}%</ThemedText>
       </View>
       <View style={styles.inputTrack}>
         <LinearGradient
           colors={colors}
-          style={[
-            styles.inputFill,
-            { width: `${Math.max(0, Math.min(100, value))}%` },
-          ]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={[styles.inputFill, { width: `${Math.max(0, Math.min(100, value))}%` }]}
         />
       </View>
-    </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    borderWidth: 1,
-    borderRadius: 5,
-    backgroundColor: "#0E1013",
-    paddingHorizontal: 11,
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  boxLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-  },
-  inputBox: { flex: 1, gap: 7, paddingHorizontal: 10 },
+  inputBox: { flex: 1, minHeight: 0, gap: 6 },
+  boxLabel: boxLabelStyle,
   inputHead: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     justifyContent: "space-between",
   },
   inputValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 26,
-    color: Colors.text,
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 20,
+    lineHeight: 24,
+    color: Palette.onSurface,
   },
   inputTrack: {
     flex: 1,
-    minHeight: 0,
-    justifyContent: "flex-end",
-    backgroundColor: "#15181C",
-    borderWidth: 1,
-    borderColor: "#23272C",
+    minHeight: 8,
+    flexDirection: "row",
+    borderRadius: Radius.sm,
+    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.9),
     overflow: "hidden",
   },
-  inputFill: { height: "100%" },
+  inputFill: { height: "100%", borderRadius: Radius.sm },
 });

@@ -1,10 +1,11 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Box } from "@/components/pages/race-dashboard/box";
+import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { FuelGauge, fuelLevelColor } from "@/components/pages/race-dashboard/fuel-box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { GlassTile } from "@/components/ui/glass-card";
+import { Fonts, Palette, Type } from "@/constants/theme";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
 
 /** Below this many laps of fuel left, the projections turn red. */
@@ -47,22 +48,15 @@ function StatCell({
   color?: string;
 }) {
   return (
-    <View style={styles.cell}>
-      <ThemedText type="data" style={styles.cellLabel}>
-        {label}
-      </ThemedText>
+    <GlassTile padding={0} style={styles.cell}>
+      <ThemedText style={styles.cellLabel}>{label}</ThemedText>
       <View style={styles.cellValueWrap}>
-        <ThemedText
-          type="display"
-          style={[styles.cellValue, color ? { color } : null]}
-        >
+        <ThemedText numberOfLines={1} style={[styles.cellValue, color ? { color } : null]}>
           {value}
         </ThemedText>
       </View>
-      <ThemedText type="data" style={styles.cellNote}>
-        {note}
-      </ThemedText>
-    </View>
+      <ThemedText style={styles.cellNote}>{note}</ThemedText>
+    </GlassTile>
   );
 }
 
@@ -116,14 +110,8 @@ export function FuelManagementBox({
       : null;
 
   const critical = lapsLeft != null && lapsLeft < CRITICAL_LAPS;
-  const fuelColor = critical
-    ? "#FF6E5E"
-    : fuel <= 20
-      ? "#FF6E5E"
-      : fuel <= 35
-        ? "#FFB03A"
-        : Colors.text;
-  const projectionColor = critical ? "#FF6E5E" : undefined;
+  const fuelColor = critical ? Palette.error : fuelLevelColor(fuel);
+  const projectionColor = critical ? Palette.error : undefined;
 
   const perLapNote =
     lapAverage != null
@@ -139,30 +127,12 @@ export function FuelManagementBox({
       style={styles.box}
       right={
         <View style={styles.baseline}>
-          <ThemedText
-            type="display"
-            style={[styles.total, { color: fuelColor }]}
-          >
-            {Math.round(fuel)}
-          </ThemedText>
-          <ThemedText type="data" style={styles.totalUnit}>
-            %
-          </ThemedText>
+          <ThemedText style={[styles.total, { color: fuelColor }]}>{Math.round(fuel)}</ThemedText>
+          <ThemedText style={styles.totalUnit}>%</ThemedText>
         </View>
       }
     >
-      <View style={styles.fuelTrack}>
-        <LinearGradient
-          colors={["#8A7C2A", fuelColor]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={{
-            height: "100%",
-            width: `${Math.max(0, Math.min(100, fuel))}%`,
-          }}
-        />
-        <View style={styles.fuelReserve} />
-      </View>
+      <FuelGauge percent={fuel} critical={critical || fuel <= 20} />
 
       <View style={styles.cells}>
         <StatCell
@@ -189,62 +159,27 @@ export function FuelManagementBox({
 
 const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 0, minWidth: 0 },
-  baseline: { flexDirection: "row", alignItems: "baseline", gap: 3 },
-  total: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 30,
-    marginTop: "-30%",
-    marginBottom: "-20%",
-  },
-  totalUnit: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 12,
-    color: Colors.textTertiary,
-  },
-  fuelTrack: {
-    height: 12,
-    flexDirection: "row",
-    backgroundColor: "#15181C",
-    borderWidth: 1,
-    borderColor: "#23272C",
-    overflow: "hidden",
-  },
-  fuelReserve: {
-    position: "absolute",
-    left: "20%",
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: "rgba(255,255,255,0.16)",
-  },
-  cells: { flex: 1, minHeight: 0, flexDirection: "row", gap: 6 },
+  baseline: { flexDirection: "row", alignItems: "baseline", gap: 2 },
+  total: { ...Type.monoLg },
+  totalUnit: { ...Type.monoSm, color: Palette.onSurfaceVariant },
+  cells: { flex: 1, minHeight: 0, flexDirection: "row", gap: 8, marginTop: 2 },
   cell: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingTop: 7,
-    paddingBottom: 8,
-    borderWidth: 1,
-    borderColor: "#2A2718",
-    backgroundColor: "rgba(198,178,74,0.06)",
+    gap: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  cellLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.3,
-    color: "#C6B24A",
-  },
+  // Fuel and pit strategy read in amber.
+  cellLabel: { ...boxLabelStyle, color: Palette.warning },
   cellValueWrap: { flex: 1, minHeight: 0, justifyContent: "center" },
   cellValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 34,
-    color: Colors.text,
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
+    color: Palette.onSurface,
   },
-  cellNote: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 8,
-    letterSpacing: 1.2,
-    color: Colors.textSubtle,
-  },
+  cellNote: { ...boxLabelStyle, fontSize: 10, lineHeight: 14, color: Palette.outline },
 });

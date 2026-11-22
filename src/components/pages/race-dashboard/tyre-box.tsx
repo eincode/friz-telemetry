@@ -1,9 +1,10 @@
 import { StyleSheet, View } from "react-native";
 
 import type { TyreCorner } from "@/app/RaceDashboard";
-import { Box } from "@/components/pages/race-dashboard/box";
+import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { BANDS, Colors, tyreBand } from "@/constants/theme";
+import { GlassTile } from "@/components/ui/glass-card";
+import { BANDS, Fonts, Palette, tyreBand } from "@/constants/theme";
 
 /** Laid out as the car sees it — front row above rear row. */
 const ROWS: TyreCorner[][] = [
@@ -38,46 +39,24 @@ export function TyreBox({
       hue="tyres"
       label="TYRE TEMP °C"
       style={fill ? styles.boxFill : undefined}
-      right={
-        <ThemedText
-          type="data"
-          style={[styles.bandName, { color: BANDS[hottest].label }]}
-        >
-          {hottest}
-        </ThemedText>
-      }
+      right={<ThemedText style={[styles.bandName, { color: BANDS[hottest].label }]}>{hottest}</ThemedText>}
     >
       <View style={[styles.tyreGrid, fill && styles.tyreGridFill]}>
         {ROWS.map((row) => (
-          <View
-            key={row.join("")}
-            style={[styles.tyreRow, fill && styles.tyreRowFill]}
-          >
+          <View key={row.join("")} style={[styles.tyreRow, fill && styles.tyreRowFill]}>
             {row.map((c) => {
               const temp = temps[c];
               const b = BANDS[tyreBand(temp)];
               return (
-                <View
+                // Tinted tile per band; no border, per the nested-tile recipe.
+                <GlassTile
                   key={c}
-                  style={[
-                    styles.tyreCell,
-                    fill && styles.tyreCellFill,
-                    { backgroundColor: b.bg, borderColor: b.border },
-                  ]}
+                  padding={0}
+                  style={[styles.tyreCell, fill && styles.tyreCellFill, { backgroundColor: b.bg }]}
                 >
-                  <ThemedText
-                    type="data"
-                    style={[styles.tyreLabel, { color: b.label }]}
-                  >
-                    {c}
-                  </ThemedText>
-                  <ThemedText
-                    type="label"
-                    style={[styles.tyreTemp, fill && styles.tyreTempFill]}
-                  >
-                    {Math.round(temp)}°
-                  </ThemedText>
-                </View>
+                  <ThemedText style={[styles.tyreLabel, { color: b.label }]}>{c}</ThemedText>
+                  <ThemedText style={[styles.tyreTemp, fill && styles.tyreTempFill]}>{Math.round(temp)}°</ThemedText>
+                </GlassTile>
               );
             })}
           </View>
@@ -89,35 +68,37 @@ export function TyreBox({
 
 const styles = StyleSheet.create({
   boxFill: { flex: 1, minHeight: 0 },
-  bandName: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.2,
-  },
-  tyreGrid: { gap: 6 },
+  bandName: boxLabelStyle,
+  tyreGrid: { gap: 8 },
   tyreGridFill: { flex: 1, minHeight: 0 },
-  tyreRow: { flexDirection: "row", gap: 6 },
+  tyreRow: { flexDirection: "row", gap: 8 },
   tyreRowFill: { flex: 1, minHeight: 0 },
+  // Compact: corner and temperature on one line, so the 2×2 grid fits the
+  // dashboard's left column.
   tyreCell: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingTop: 7,
-    paddingBottom: 8,
-    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
-  tyreCellFill: { justifyContent: "center" },
-  tyreLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.3,
+  // Filled (manager page): corner over a larger temperature.
+  tyreCellFill: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 2,
+    paddingVertical: 8,
   },
+  tyreLabel: boxLabelStyle,
   tyreTemp: {
-    fontFamily: "SairaCondensed-SemiBold",
-    fontSize: 23,
-    marginTop: "-15%",
-    color: Colors.text,
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 22,
+    lineHeight: 26,
+    color: Palette.onSurface,
   },
-  tyreTempFill: { fontSize: 38, marginTop: 0 },
+  tyreTempFill: { fontSize: 30, lineHeight: 34 },
 });

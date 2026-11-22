@@ -1,59 +1,57 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { type ReactNode } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
-import { CornerCut, type Corner } from "@/components/ui/corner-cut";
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { Glass, Palette, Radius, Space } from "@/constants/theme";
 
+/** Primary CTA (DESIGN.md `button-primary`): solid sky-cyan pill, ambient lift. */
 export function PrimaryButton({
   text,
   onPress,
-  cornerCuts = ["tl", "br"],
   children,
+  disabled,
+  style,
 }: {
   text: string;
   onPress: () => void;
-  cornerCuts?: Corner[];
+  /** Trailing content, e.g. an icon. */
   children?: ReactNode;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       style={({ pressed }) => [
-        styles.ctaWrap,
-        pressed && styles.ctaPressed,
+        styles.cta,
+        Glass.shadow,
+        style,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
-      <LinearGradient
-        colors={[Colors.accent, Colors.accentDeep]}
-        style={styles.cta}
-      >
-        <ThemedText type="display" style={styles.ctaLabel}>
-          {text}
-        </ThemedText>
-        {children}
-      </LinearGradient>
-      {cornerCuts.map((corner) => (
-        <CornerCut key={corner} corner={corner} />
-      ))}
+      <ThemedText variant="titleLg" style={styles.label}>
+        {text}
+      </ThemedText>
+      {children}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  ctaWrap: { position: "relative", overflow: "hidden" },
-  ctaPressed: { transform: [{ translateY: 1 }], opacity: 0.92 },
   cta: {
-    paddingVertical: 22,
-    paddingHorizontal: 24,
+    minHeight: 56,
+    paddingVertical: Space.lg,
+    paddingHorizontal: Space.section,
+    borderRadius: Radius.full,
+    backgroundColor: Palette.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: Space.md,
   },
-  ctaLabel: {
-    fontSize: 26,
-    letterSpacing: 4,
-    color: Colors.accentFg,
-  },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
+  disabled: { opacity: 0.45 },
+  label: { color: Palette.onPrimary },
 });

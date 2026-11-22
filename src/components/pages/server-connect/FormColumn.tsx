@@ -1,17 +1,24 @@
-import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import type { ServerState } from "@/app/ServerConnect";
 import { ThemedText } from "@/components/themed-text";
-import { CornerCut } from "@/components/ui/corner-cut";
+import { GlassCard } from "@/components/ui/glass-card";
 import { Sweep } from "@/components/ui/sweep";
-import { Colors } from "@/constants/theme";
+import {
+  alpha,
+  Fonts,
+  Glass,
+  Palette,
+  Radius,
+  Space,
+} from "@/constants/theme";
 
 const CONNECT_LABEL: Record<ServerState, string> = {
-  idle: "CONNECT",
-  connecting: "CONNECTING…",
-  error: "RETRY",
-  success: "LINKED",
+  idle: "Connect",
+  connecting: "Connecting…",
+  error: "Retry",
+  success: "Connected",
 };
 
 export function FormColumn({
@@ -35,240 +42,292 @@ export function FormColumn({
 }) {
   const connecting = state === "connecting";
   const error = state === "error";
+  // Purely visual: drives the soft primary ring around the focused field.
+  const [focused, setFocused] = useState(false);
   const inputBorder = error
-    ? Colors.error
-    : connecting
-      ? Colors.accent
-      : Colors.hairline;
+    ? alpha(Palette.error, 0.55)
+    : connecting || focused
+      ? alpha(Palette.primary, 0.5)
+      : "transparent";
 
   return (
     <View style={styles.formCol}>
-      <View style={styles.addressBlock}>
-        <ThemedText type="data" style={styles.microLabel}>
-          SERVER ADDRESS
-        </ThemedText>
-        <View style={[styles.inputWrap, { borderColor: inputBorder }]}>
-          <View style={styles.node} />
-          <TextInput
-            value={address}
-            onChangeText={onChangeAddress}
-            placeholder="192.168.1.24:8080"
-            placeholderTextColor={Colors.textQuiet}
-            autoCapitalize="none"
-            autoCorrect={false}
-            spellCheck={false}
-            keyboardType="url"
-            inputMode="url"
-            returnKeyType="go"
-            onSubmitEditing={onConnect}
-            editable={!connecting}
-            allowFontScaling={false}
-            style={styles.input}
-          />
-          <ThemedText type="data" style={styles.inputHint}>
-            HOST:PORT
+      <GlassCard radius="xl" style={styles.card}>
+        <View style={styles.addressBlock}>
+          <ThemedText variant="labelSm" style={styles.microLabel}>
+            SERVER ADDRESS
           </ThemedText>
-          <Sweep active={connecting} />
-          <CornerCut corner="tl" size={12} />
-          <CornerCut corner="br" size={12} />
+          <View
+            style={[
+              styles.inputWrap,
+              { borderColor: inputBorder },
+              (focused || connecting) && !error && styles.inputWrapActive,
+            ]}
+          >
+            <View
+              style={[
+                styles.node,
+                error && { borderColor: Palette.error },
+              ]}
+            />
+            <TextInput
+              value={address}
+              onChangeText={onChangeAddress}
+              placeholder="192.168.1.24:8080"
+              placeholderTextColor={alpha(Palette.onSurfaceVariant, 0.5)}
+              selectionColor={Palette.primary}
+              cursorColor={Palette.primary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              keyboardType="url"
+              inputMode="url"
+              returnKeyType="go"
+              onSubmitEditing={onConnect}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              editable={!connecting}
+              allowFontScaling={false}
+              style={styles.input}
+            />
+            <ThemedText variant="labelSm" style={styles.inputHint}>
+              HOST:PORT
+            </ThemedText>
+            <Sweep
+              active={connecting}
+              colors={[
+                "transparent",
+                alpha(Palette.primary, 0.16),
+                "transparent",
+              ]}
+            />
+          </View>
+          <ThemedText variant="bodyMd" style={styles.formHint}>
+            {connecting ? (
+              <>
+                Probing port · timeout{" "}
+                <ThemedText variant="monoSm" style={styles.formHintMono}>
+                  8s
+                </ThemedText>
+              </>
+            ) : (
+              <>
+                IPv4 or hostname · default port{" "}
+                <ThemedText variant="monoSm" style={styles.formHintMono}>
+                  8080
+                </ThemedText>
+              </>
+            )}
+          </ThemedText>
         </View>
-      </View>
 
-      {error ? (
-        <View style={styles.errorBox}>
-          <ThemedText type="data" style={styles.errorCode}>
-            {errorCode}
-          </ThemedText>
-          <ThemedText type="body" style={styles.errorText}>
-            {errorMessage}
-          </ThemedText>
-        </View>
-      ) : null}
+        {error ? (
+          <View style={styles.errorBox}>
+            <ThemedText variant="monoSm" style={styles.errorCode}>
+              {errorCode}
+            </ThemedText>
+            <ThemedText variant="bodyMd" style={styles.errorText}>
+              {errorMessage}
+            </ThemedText>
+          </View>
+        ) : null}
 
-      <View style={styles.actionRow}>
-        <Pressable
-          onPress={onConnect}
-          // disabled={connecting}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.connectWrap,
-            pressed && !connecting && { opacity: 0.92 },
-          ]}
-        >
-          {connecting || error ? (
+        <View style={styles.actionRow}>
+          <Pressable
+            onPress={onConnect}
+            // disabled={connecting}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.connectWrap,
+              !connecting && !error && Glass.shadow,
+              pressed && !connecting && styles.pressed,
+            ]}
+          >
             <View
               style={[
                 styles.connect,
-                {
-                  borderWidth: 1,
-                  borderColor: error ? Colors.error : Colors.accent,
-                },
+                connecting
+                  ? styles.connectBusy
+                  : error
+                    ? styles.connectError
+                    : styles.connectSolid,
               ]}
             >
               <ThemedText
-                type="display"
-                style={[
-                  styles.connectLabel,
-                  { color: error ? Colors.errorBright : Colors.accent },
-                ]}
+                variant="titleLg"
+                style={{
+                  color: connecting
+                    ? Palette.primary
+                    : error
+                      ? Palette.onErrorContainer
+                      : Palette.onPrimary,
+                }}
               >
                 {CONNECT_LABEL[state]}
               </ThemedText>
+              {!connecting && !error ? <View style={styles.arrow} /> : null}
               <Sweep
                 active={connecting}
                 width="40%"
-                height={2}
-                colors={[Colors.accent, Colors.accent]}
+                colors={[
+                  "transparent",
+                  alpha(Palette.primary, 0.22),
+                  "transparent",
+                ]}
               />
             </View>
-          ) : (
-            <LinearGradient
-              colors={[Colors.accent, Colors.accentDeep]}
-              style={styles.connect}
-            >
-              <ThemedText
-                type="display"
-                style={[styles.connectLabel, { color: Colors.accentFg }]}
-              >
-                {CONNECT_LABEL[state]}
-              </ThemedText>
-            </LinearGradient>
-          )}
-          <CornerCut corner="tl" size={12} />
-          <CornerCut corner="br" size={12} />
-        </Pressable>
-      </View>
-
-      <Pressable
-        onPress={onToggleDirector}
-        disabled={connecting}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: asDirector, disabled: connecting }}
-        hitSlop={8}
-        style={styles.checkRow}
-      >
-        <View style={[styles.checkBox, asDirector && styles.checkBoxOn]}>
-          {asDirector ? <View style={styles.checkMark} /> : null}
+          </Pressable>
         </View>
-        <ThemedText type="data" style={[styles.checkLabel, asDirector && { color: Colors.accent }]}>
-          CONNECT AS DIRECTOR
-        </ThemedText>
-      </Pressable>
 
-      <ThemedText type="data" style={styles.formHint}>
-        {connecting
-          ? "PROBING PORT · TIMEOUT 8S"
-          : "IPV4 OR HOSTNAME · DEFAULT PORT 8080"}
-      </ThemedText>
+        <Pressable
+          onPress={onToggleDirector}
+          disabled={connecting}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: asDirector, disabled: connecting }}
+          hitSlop={8}
+          style={[styles.checkRow, connecting && styles.checkRowDisabled]}
+        >
+          <View style={[styles.checkBox, asDirector && styles.checkBoxOn]}>
+            {asDirector ? <View style={styles.checkMark} /> : null}
+          </View>
+          <ThemedText
+            variant="labelLg"
+            style={[
+              styles.checkLabel,
+              asDirector && { color: Palette.primary },
+            ]}
+          >
+            Connect as Director
+          </ThemedText>
+        </Pressable>
+      </GlassCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  formCol: { flex: 1.15, justifyContent: "center", gap: 16, paddingLeft: 34 },
-  addressBlock: { gap: 9 },
-  microLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 2,
-    color: Colors.textFaint,
-  },
+  formCol: { flex: 1.15, justifyContent: "center" },
+  card: { gap: Space.lg },
+  addressBlock: { gap: Space.sm },
+  microLabel: { color: Palette.onSurfaceVariant },
 
   inputWrap: {
     position: "relative",
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-    backgroundColor: Colors.panel,
+    gap: Space.md,
+    minHeight: 52,
+    paddingVertical: Space.md,
+    paddingHorizontal: Space.lg,
+    ...Glass.tile,
+    borderRadius: Radius.md,
     borderWidth: 1,
   },
+  inputWrapActive: {
+    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.7),
+  },
   node: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.accent,
+    width: 10,
+    height: 10,
+    borderRadius: Radius.full,
+    borderWidth: 2,
+    borderColor: Palette.primary,
   },
   input: {
     flex: 1,
     padding: 0,
-    fontFamily: "IBMPlexMono-Regular",
+    fontFamily: Fonts.monoMedium,
     fontSize: 17,
-    letterSpacing: 0.7,
-    color: Colors.textInput,
+    letterSpacing: 0.2,
+    fontVariant: ["tabular-nums"],
+    color: Palette.onSurface,
   },
-  inputHint: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.6,
-    color: Colors.textQuiet,
-  },
+  inputHint: { color: alpha(Palette.onSurfaceVariant, 0.7) },
+
+  formHint: { color: Palette.onSurfaceVariant, paddingHorizontal: Space.xs },
+  formHintMono: { color: Palette.onSurfaceVariant },
 
   errorBox: {
     flexDirection: "row",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: Colors.errorFaint,
-    borderLeftWidth: 2,
-    borderLeftColor: Colors.error,
+    alignItems: "baseline",
+    gap: Space.md,
+    paddingVertical: Space.md,
+    paddingHorizontal: Space.lg,
+    borderRadius: Radius.md,
+    backgroundColor: alpha(Palette.errorContainer, 0.35),
   },
-  errorCode: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: Colors.error,
-    paddingTop: 1,
-  },
-  errorText: {
-    flex: 1,
-    fontFamily: "Barlow-Regular",
-    fontSize: 13,
-    lineHeight: 19,
-    color: Colors.errorMuted,
-  },
+  errorCode: { color: Palette.error },
+  errorText: { flex: 1, color: Palette.onErrorContainer },
 
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  connectWrap: { flex: 1, position: "relative", overflow: "hidden" },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  connectWrap: { flex: 1, borderRadius: Radius.full },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
   connect: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    minHeight: 52,
+    flexDirection: "row",
+    paddingVertical: Space.md,
+    paddingHorizontal: Space.section,
     alignItems: "center",
     justifyContent: "center",
+    gap: Space.md,
+    borderRadius: Radius.full,
+    borderWidth: 1,
     overflow: "hidden",
   },
-  connectLabel: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 19,
-    letterSpacing: 3.4,
+  connectSolid: {
+    backgroundColor: Palette.primary,
+    borderColor: Palette.primary,
+  },
+  connectBusy: {
+    backgroundColor: alpha(Palette.primary, 0.12),
+    borderColor: alpha(Palette.primary, 0.35),
+  },
+  connectError: {
+    backgroundColor: alpha(Palette.errorContainer, 0.45),
+    borderColor: alpha(Palette.error, 0.45),
+  },
+  arrow: {
+    width: 9,
+    height: 9,
+    marginLeft: -2,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: Palette.onPrimary,
+    borderRadius: 1,
+    transform: [{ rotate: "45deg" }],
   },
 
-  checkRow: { flexDirection: "row", alignItems: "center", gap: 10, alignSelf: "flex-start" },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.md,
+    alignSelf: "flex-start",
+    paddingHorizontal: Space.xs,
+  },
+  checkRowDisabled: { opacity: 0.5 },
   checkBox: {
-    width: 18,
-    height: 18,
-    borderWidth: 1,
-    borderColor: Colors.controlBorder,
-    backgroundColor: Colors.panel,
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: alpha(Palette.outline, 0.8),
+    backgroundColor: Glass.tile.backgroundColor,
     alignItems: "center",
     justifyContent: "center",
   },
-  checkBoxOn: { borderColor: Colors.accent, backgroundColor: Colors.accentDim },
-  checkMark: { width: 8, height: 8, backgroundColor: Colors.accent },
-  checkLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    letterSpacing: 1.6,
-    color: Colors.textSecondary,
+  checkBoxOn: {
+    borderColor: Palette.primary,
+    backgroundColor: Palette.primary,
   },
-
-  formHint: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.4,
-    color: Colors.textSubtle,
+  checkMark: {
+    width: 11,
+    height: 6,
+    marginTop: -3,
+    borderLeftWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: Palette.onPrimary,
+    transform: [{ rotate: "-45deg" }],
   },
+  checkLabel: { color: Palette.onSurface },
 });

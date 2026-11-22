@@ -1,5 +1,7 @@
+import { boxLabelStyle, BOX_PADDING } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, HUE } from "@/constants/theme";
+import { GlassCard } from "@/components/ui/glass-card";
+import { alpha, HUE, Palette, Radius } from "@/constants/theme";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -8,6 +10,9 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+
+/** Wheel ink: soft on-surface, with the 12 o'clock mark in primary cyan. */
+const WHEEL = alpha(Palette.onSurface, 0.85);
 
 export function SteeringPanel({ angle }: { angle: number }) {
   const rot = useSharedValue(angle);
@@ -19,21 +24,9 @@ export function SteeringPanel({ angle }: { angle: number }) {
   }));
 
   return (
-    <View
-      style={[
-        styles.box,
-        styles.inputBox,
-        styles.steerBox,
-        { borderColor: HUE.steering.border },
-      ]}
-    >
+    <GlassCard padding={BOX_PADDING} style={styles.steerBox}>
       <View style={styles.inputHead}>
-        <ThemedText
-          type="data"
-          style={[styles.boxLabel, { color: HUE.steering.label }]}
-        >
-          STEERING
-        </ThemedText>
+        <ThemedText style={[styles.boxLabel, { color: HUE.steering.label }]}>STEERING</ThemedText>
       </View>
       <View style={styles.steerStage}>
         <View style={styles.steerCentreTick} />
@@ -46,37 +39,18 @@ export function SteeringPanel({ angle }: { angle: number }) {
           <View style={styles.wheelMark} />
         </Animated.View>
       </View>
-    </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  inputValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 26,
-    color: Colors.text,
-  },
   inputHead: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     justifyContent: "space-between",
   },
-  inputBox: { flex: 1, gap: 7, paddingHorizontal: 10 },
-  box: {
-    borderWidth: 1,
-    borderRadius: 5,
-    backgroundColor: "#0E1013",
-    paddingHorizontal: 11,
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  boxLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-  },
-  steerBox: { flex: 1.15 },
+  boxLabel: boxLabelStyle,
+  steerBox: { flex: 1, minHeight: 0, gap: 6 },
   steerStage: {
     flex: 1,
     minHeight: 0,
@@ -86,9 +60,10 @@ const styles = StyleSheet.create({
   steerCentreTick: {
     position: "absolute",
     top: 0,
-    width: 2,
+    width: 3,
     height: 8,
-    backgroundColor: "white",
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Palette.onSurfaceVariant, 0.7),
   },
   wheel: { width: 74, height: 74 },
   wheelRim: {
@@ -98,14 +73,15 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 37,
-    borderWidth: 4,
-    borderColor: "white",
+    borderWidth: 5,
+    borderColor: WHEEL,
   },
   wheelSpoke: {
     position: "absolute",
     top: 34,
     height: 6,
-    backgroundColor: "white",
+    borderRadius: 3,
+    backgroundColor: WHEEL,
   },
   wheelSpokeLeft: { left: 7, right: 37 },
   wheelSpokeRight: { right: 7, left: 37 },
@@ -115,7 +91,8 @@ const styles = StyleSheet.create({
     top: 34,
     bottom: 7,
     width: 6,
-    backgroundColor: "white",
+    borderRadius: 3,
+    backgroundColor: WHEEL,
   },
   wheelHub: {
     position: "absolute",
@@ -124,17 +101,17 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#39434D",
+    backgroundColor: Palette.surfaceContainerHighest,
+    borderWidth: 3,
+    borderColor: WHEEL,
   },
   wheelMark: {
     position: "absolute",
-    left: 32.5,
-    top: 5,
-    width: 9,
+    left: 32,
+    top: 0,
+    width: 10,
     height: 5,
-    borderRadius: 1,
-    backgroundColor: "#FF4638",
+    borderRadius: Radius.full,
+    backgroundColor: Palette.primary,
   },
 });

@@ -2,7 +2,10 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Driver, DriverCard } from "@/components/ui/driver-card";
-import { Colors } from "@/constants/theme";
+import { Palette, Space } from "@/constants/theme";
+
+/** Room around the cards for the selected card's outer ring. */
+const RING_ROOM = 6;
 
 export function DriverSelection({
   drivers,
@@ -22,6 +25,7 @@ export function DriverSelection({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.scroll}
         contentContainerStyle={styles.scrollGrid}
         /* Landscape gives width, not height: page through cards sideways. */
       >
@@ -41,8 +45,12 @@ export function DriverSelection({
       </ScrollView>
 
       <View style={styles.pagerRow}>
-        <ThemedText style={styles.microLabel}>
-          SWIPE FOR MORE · {total} REGISTERED DRIVERS
+        <ThemedText variant="bodyMd" style={styles.pagerText}>
+          Swipe for more ·{" "}
+          <ThemedText variant="monoSm" style={styles.pagerCount}>
+            {total}
+          </ThemedText>{" "}
+          registered drivers
         </ThemedText>
       </View>
     </>
@@ -50,18 +58,14 @@ export function DriverSelection({
 }
 
 const styles = StyleSheet.create({
-  scrollGrid: { gap: 14, paddingRight: 2 },
-  scrollCell: { width: 196 },
+  scroll: { marginHorizontal: -RING_ROOM, marginVertical: -RING_ROOM },
+  scrollGrid: { gap: Space.lg, padding: RING_ROOM },
+  scrollCell: { width: 204 },
   pagerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  microLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.8,
-    color: Colors.textFaint,
-  },
-  row5: { flexDirection: "row", gap: 5 },
+  pagerText: { color: Palette.onSurfaceVariant },
+  pagerCount: { color: Palette.onSurface },
 });

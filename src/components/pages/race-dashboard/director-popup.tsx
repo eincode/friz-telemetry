@@ -1,16 +1,23 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 
+import { boxLabelStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { CornerCut } from "@/components/ui/corner-cut";
-import { Colors, DIRECTOR_STYLE, DirectorKind } from "@/constants/theme";
+import { GlassCard } from "@/components/ui/glass-card";
+import { alpha, DIRECTOR_STYLE, DirectorKind, Motion, Palette, Radius, Type } from "@/constants/theme";
+
+/** DESIGN.md surface motion: decelerate in, accelerate out. */
+const ENTER = FadeIn.duration(Motion.surfaceEnter.duration).easing(Easing.bezier(...Motion.surfaceEnter.bezier));
+const EXIT = FadeOut.duration(Motion.surfaceExit.duration).easing(Easing.bezier(...Motion.surfaceExit.bezier));
 
 export interface DirectorMessage {
   kind: DirectorKind;
@@ -20,7 +27,12 @@ export interface DirectorMessage {
   duration?: number;
 }
 
-export function DirectorPopup({
+/**
+ * Race-director message as an elevated glass sheet over a scrim. Memoised:
+ * the dashboard re-renders per packet, but this only needs to when the lap
+ * or the elapsed-time readout changes.
+ */
+export const DirectorPopup = memo(function DirectorPopup({
   message,
   lap,
   elapsed,
@@ -49,127 +61,61 @@ export function DirectorPopup({
   const drain = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
 
   return (
-    <Pressable
-      onPress={onDismiss}
-      accessibilityRole="button"
-      style={styles.overlay}
-    >
-      <View style={styles.scrim} />
-      <View style={[styles.popup, { borderColor: directorStyle.border }]}>
-        {/* flag stripe */}
-        <View style={styles.stripeRow}>
-          {Array.from({ length: 26 }).map((_, i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                backgroundColor: i % 2 ? "#0E1013" : directorStyle.stripe,
-              }}
-            />
-          ))}
-        </View>
-
-        <View style={styles.popupBody}>
-          <View style={styles.popupGlyphCol}>
-            <View
-              style={[styles.chevron, { borderTopColor: directorStyle.color }]}
-            />
-            <ThemedText
-              type="data"
-              style={[styles.popupCode, { color: directorStyle.color }]}
-            >
-              {directorStyle.code}
-            </ThemedText>
-          </View>
-
-          <View style={{ flex: 1, gap: 7, minWidth: 0 }}>
-            <View style={styles.popupMetaRow}>
-              <ThemedText type="data" style={styles.popupKicker}>
-                RACE DIRECTOR
-              </ThemedText>
-              <ThemedText type="data" style={styles.popupMeta}>
-                LAP {lap} · {elapsed} ELAPSED
-              </ThemedText>
-            </View>
-            <ThemedText
-              type="display"
-              style={[styles.popupTitle, { color: directorStyle.color }]}
-            >
-              {message.title}
-            </ThemedText>
-            <ThemedText type="body" style={styles.popupText}>
-              {message.body}
-            </ThemedText>
-            <View style={styles.popupFoot}>
-              <View style={styles.drainTrack}>
-                <Animated.View
-                  style={[
-                    { height: "100%", backgroundColor: directorStyle.color },
-                    drain,
-                  ]}
-                />
+    <Animated.View entering={ENTER} exiting={EXIT} style={styles.overlay}>
+      <Pressable onPress={onDismiss} accessibilityRole="button" style={styles.press}>
+        <View style={styles.scrim} />
+        <GlassCard radius="xl" elevated style={[styles.popup, { borderColor: directorStyle.border }]}>
+          <View style={styles.popupMetaRow}>
+            <View style={styles.kickerRow}>
+              <View style={[styles.badge, { backgroundColor: alpha(directorStyle.color, 0.16) }]}>
+                <ThemedText style={[styles.badgeCode, { color: directorStyle.color }]}>{directorStyle.code}</ThemedText>
               </View>
-              <ThemedText type="data" style={styles.dismissHint}>
-                TAP ANYWHERE TO DISMISS
-              </ThemedText>
+              <ThemedText style={styles.popupKicker}>RACE DIRECTOR</ThemedText>
             </View>
+            <ThemedText style={styles.popupMeta}>
+              LAP {lap} · {elapsed} ELAPSED
+            </ThemedText>
           </View>
-        </View>
 
-        <CornerCut corner="tl" size={16} color={Colors.background} />
-        <CornerCut corner="br" size={16} color={Colors.background} />
-      </View>
-    </Pressable>
+          <View style={styles.popupContent}>
+            <ThemedText style={[styles.popupTitle, { color: directorStyle.color }]}>{message.title}</ThemedText>
+            <ThemedText style={styles.popupText}>{message.body}</ThemedText>
+          </View>
+
+          <View style={styles.popupFoot}>
+            <View style={styles.drainTrack}>
+              <Animated.View style={[styles.drainFill, { backgroundColor: directorStyle.color }, drain]} />
+            </View>
+            <ThemedText style={styles.dismissHint}>Tap anywhere to dismiss</ThemedText>
+          </View>
+        </GlassCard>
+      </Pressable>
+    </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
+    zIndex: 3,
+  },
+  press: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "flex-start",
     paddingTop: 76,
-    zIndex: 3,
   },
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(4,6,8,0.62)",
+    backgroundColor: alpha(Palette.background, 0.66),
   },
+  // Opaque elevated surface: the sheet sits on a scrim anyway, and a solid
+  // fill lets iOS draw the ambient shadow from a cheap rounded-rect path.
   popup: {
     width: 566,
     maxWidth: "92%",
-    backgroundColor: "#0C1014",
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  stripeRow: { height: 4, flexDirection: "row" },
-  popupBody: {
-    flexDirection: "row",
-    gap: 16,
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: 16,
-  },
-  popupGlyphCol: {
-    alignItems: "center",
-    gap: 7,
-    paddingRight: 16,
-    borderRightWidth: 1,
-    borderRightColor: "#182028",
-  },
-  chevron: {
-    width: 26,
-    height: 0,
-    borderTopWidth: 22,
-    borderLeftWidth: 13,
-    borderRightWidth: 13,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-  },
-  popupCode: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.3,
+    gap: 12,
+    backgroundColor: Palette.surfaceContainerHigh,
   },
   popupMetaRow: {
     flexDirection: "row",
@@ -177,45 +123,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  popupKicker: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 2.1,
-    color: "#6B7580",
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  badge: {
+    borderRadius: Radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
-  popupMeta: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.3,
-    color: "#4E5761",
-  },
-  popupTitle: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 34,
-    letterSpacing: 2,
-  },
-  popupText: {
-    fontFamily: "Barlow-Regular",
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#B9C2CB",
-  },
+  badgeCode: boxLabelStyle,
+  popupKicker: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
+  popupMeta: { ...Type.monoSm, color: Palette.outline },
+  popupContent: { gap: 4 },
+  popupTitle: Type.headlineMd,
+  popupText: { ...Type.bodyMd, color: alpha(Palette.onSurface, 0.85) },
   popupFoot: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    marginTop: 3,
   },
   drainTrack: {
     flex: 1,
-    height: 2,
-    backgroundColor: "#191E24",
+    height: 4,
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Palette.outlineVariant, 0.6),
     overflow: "hidden",
   },
-  dismissHint: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.6,
-    color: "#6B7580",
-  },
+  drainFill: { height: "100%", borderRadius: Radius.full },
+  dismissHint: { ...Type.bodyMd, fontSize: 12, lineHeight: 16, color: Palette.outline },
 });

@@ -1,44 +1,50 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Radius, Space } from "@/constants/theme";
 
+/** App header: a calm brand row — soft cyan pip plus the product name. */
 export function TopBar({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient
-      colors={[Colors.panel, Colors.background]}
-      style={[styles.header, style]}
-    >
-      <View style={styles.row10}>
-        <View style={styles.diamond} />
-        <ThemedText type="label" style={styles.headerTitle}>
-          GT7 TELEMETRY COMPANION
+    <View style={[styles.header, style]}>
+      <View style={styles.brand}>
+        <View style={styles.pip} />
+        <ThemedText variant="titleMd" style={styles.title}>
+          Friz Telemetry
+        </ThemedText>
+        <ThemedText variant="labelSm" style={styles.tag}>
+          GT7 COMPANION
         </ThemedText>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    height: 38,
+    height: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.hairlineDim,
   },
-  headerTitle: {
-    fontSize: 13,
-    letterSpacing: 3,
-    color: Colors.textMuted,
+  brand: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  pip: {
+    width: 10,
+    height: 10,
+    borderRadius: Radius.full,
+    backgroundColor: Palette.primary,
+    shadowColor: Palette.primary,
+    shadowOpacity: 0.6,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 0 },
   },
-  diamond: {
-    width: 9,
-    height: 9,
-    backgroundColor: Colors.accent,
-    transform: [{ rotate: "45deg" }],
+  title: { color: Palette.onSurface },
+  tag: {
+    color: Palette.onSurfaceVariant,
+    paddingHorizontal: Space.sm,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.55),
+    overflow: "hidden",
   },
-  row10: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

@@ -1,7 +1,9 @@
 import { StyleSheet, View } from "react-native";
 
+import { boxLabelStyle, BOX_PADDING } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { HUE } from "@/constants/theme";
+import { GlassCard } from "@/components/ui/glass-card";
+import { Fonts, HUE, Palette } from "@/constants/theme";
 import { formatLapTime } from "@/utils/formatLapTime";
 
 export function TimesBox({
@@ -14,71 +16,41 @@ export function TimesBox({
   bestLapMs: number | null;
 }) {
   return (
-    <View
-      style={[styles.box, styles.timesBox, { borderColor: HUE.times.border }]}
-    >
+    <GlassCard padding={BOX_PADDING} style={styles.timesBox}>
       <View style={styles.timeCell}>
-        <ThemedText
-          type="data"
-          style={[styles.boxLabel, { color: HUE.times.label }]}
-        >
-          CURRENT
-        </ThemedText>
-        <ThemedText type="display" style={styles.timeValue}>
+        <ThemedText style={[styles.boxLabel, { color: HUE.times.label }]}>CURRENT</ThemedText>
+        <ThemedText numberOfLines={1} style={styles.timeValue}>
           {formatLapTime(currentLapMs)}
         </ThemedText>
       </View>
-      <View style={[styles.timeCell, styles.timeDivider]}>
-        <ThemedText type="data" style={[styles.boxLabel, { color: "#8A929C" }]}>
-          LAST
-        </ThemedText>
-        <ThemedText
-          type="display"
-          style={[styles.timeValue, { color: "#C7CFD8" }]}
-        >
+      <View style={styles.timeCell}>
+        <ThemedText style={[styles.boxLabel, { color: Palette.onSurfaceVariant }]}>LAST</ThemedText>
+        <ThemedText numberOfLines={1} style={[styles.timeValue, { color: Palette.onSurfaceVariant }]}>
           {formatLapTime(lastLapMs)}
         </ThemedText>
       </View>
-      <View style={[styles.timeCell, styles.timeDivider]}>
-        <ThemedText type="data" style={[styles.boxLabel, { color: "#B77FD0" }]}>
-          BEST
-        </ThemedText>
-        <ThemedText
-          type="display"
-          style={[styles.timeValue, { color: "#E4C7F0" }]}
-        >
+      {/* Violet is reserved for the personal best. */}
+      <View style={styles.timeCell}>
+        <ThemedText style={[styles.boxLabel, { color: Palette.tertiary }]}>BEST</ThemedText>
+        <ThemedText numberOfLines={1} style={[styles.timeValue, { color: Palette.tertiary }]}>
           {formatLapTime(bestLapMs)}
         </ThemedText>
       </View>
-    </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    borderWidth: 1,
-    borderRadius: 5,
-    backgroundColor: "#0E1013",
-    paddingHorizontal: 11,
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  boxLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-  },
-  timesBox: { flexDirection: "row", gap: 12, paddingHorizontal: 12 },
-  timeCell: { flex: 1, gap: 1 },
-  timeDivider: {
-    paddingLeft: 12,
-    borderLeftWidth: 1,
-    borderLeftColor: "#182028",
-  },
+  boxLabel: boxLabelStyle,
+  timesBox: { flexDirection: "row", gap: 8 },
+  timeCell: { flex: 1, minWidth: 0, gap: 2 },
+  // 14px so three M:SS.sss readouts (or the --:--.--- placeholder) fit side
+  // by side in the centre column of the stage.
   timeValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 19,
-    color: "#FFFFFF",
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 14,
+    lineHeight: 20,
+    color: Palette.onSurface,
   },
 });

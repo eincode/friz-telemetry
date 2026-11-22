@@ -7,8 +7,13 @@ import {
 } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { alpha, Glass, Palette, Radius, Space } from "@/constants/theme";
 
+/**
+ * Secondary action (DESIGN.md `button-with-icon`): glass pill with a ghost
+ * outline. `children` render before the label (an icon); `subtitle` trails in
+ * mono.
+ */
 export function SecondaryButton({
   text,
   onPress,
@@ -28,15 +33,15 @@ export function SecondaryButton({
       style={({ pressed }) => [
         styles.secondary,
         containerStyle,
-        pressed && { borderColor: Colors.borderPressed },
+        pressed && styles.pressed,
       ]}
     >
       {children}
-      <ThemedText type="label" style={styles.secondaryLabel}>
+      <ThemedText variant="labelLg" style={styles.label}>
         {text}
       </ThemedText>
       {subtitle ? (
-        <ThemedText type="data" style={styles.secondaryMeta}>
+        <ThemedText variant="monoSm" style={styles.meta}>
           {subtitle}
         </ThemedText>
       ) : null}
@@ -49,20 +54,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
+    gap: Space.md,
+    minHeight: 48,
+    paddingVertical: Space.md,
+    paddingHorizontal: Space.xl,
+    borderRadius: Radius.full,
+    backgroundColor: Glass.card.backgroundColor,
     borderWidth: 1,
-    borderColor: Colors.hairline,
+    borderColor: Glass.card.borderColor,
   },
-  secondaryLabel: {
-    fontSize: 15,
-    letterSpacing: 2.4,
-    color: Colors.textSecondary,
+  pressed: {
+    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.8),
+    borderColor: alpha(Palette.outline, 0.6),
   },
-  secondaryMeta: {
-    fontSize: 11,
-    letterSpacing: 1.1,
-    color: Colors.textFaint,
-  },
+  label: { color: Palette.onSurface },
+  meta: { color: Palette.onSurfaceVariant },
 });

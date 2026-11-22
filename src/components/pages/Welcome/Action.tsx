@@ -1,9 +1,26 @@
 import { StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { ThemedText } from "@/components/themed-text";
+import { GlassCard } from "@/components/ui/glass-card";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { SecondaryButton } from "@/components/ui/secondary-button";
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Space } from "@/constants/theme";
+
+function ArrowIcon() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 20 20">
+      <Path
+        d="M4 10h11M10.5 5l5 5-5 5"
+        fill="none"
+        stroke={Palette.onPrimary}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 export function Action({
   onStartTelemetry,
@@ -14,49 +31,59 @@ export function Action({
 }) {
   return (
     <View style={styles.actionCol}>
-      <PrimaryButton
-        text="START TELEMETRY"
-        onPress={() => {
-          onStartTelemetry();
-        }}
-      >
-        <View style={styles.ctaArrow} />
-      </PrimaryButton>
+      <GlassCard radius="xl" style={styles.card}>
+        <View style={styles.header}>
+          <ThemedText variant="titleLg" style={styles.title}>
+            Start a session
+          </ThemedText>
+          <ThemedText variant="bodyMd" style={styles.body}>
+            Read your console directly, or join a shared server.
+          </ThemedText>
+        </View>
 
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <ThemedText type="data" style={styles.dividerLabel}>
-          OPTIONAL
-        </ThemedText>
-        <View style={styles.dividerLine} />
-      </View>
+        <PrimaryButton
+          text="Start telemetry"
+          onPress={() => {
+            onStartTelemetry();
+          }}
+        >
+          <ArrowIcon />
+        </PrimaryButton>
 
-      <SecondaryButton
-        text="CONNECT TO SERVER"
-        subtitle="MULTI-DRIVER"
-        onPress={onServerConnect}
-      />
+        <View style={styles.dividerRow}>
+          <View style={styles.dividerLine} />
+          <ThemedText variant="labelSm" style={styles.dividerLabel}>
+            OPTIONAL
+          </ThemedText>
+          <View style={styles.dividerLine} />
+        </View>
+
+        <SecondaryButton
+          text="Connect to server"
+          subtitle="Multi-driver"
+          onPress={onServerConnect}
+        />
+      </GlassCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  actionCol: { flex: 1, justifyContent: "center", gap: 18, paddingLeft: 34 },
-  ctaArrow: {
-    width: 0,
-    height: 0,
-    borderTopWidth: 7,
-    borderBottomWidth: 7,
-    borderLeftWidth: 12,
-    borderTopColor: "transparent",
-    borderBottomColor: "transparent",
-    borderLeftColor: Colors.accentFg,
+  actionCol: {
+    flex: 0.9,
+    justifyContent: "center",
+    alignItems: "flex-end",
+    paddingLeft: Space.section,
   },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: Colors.divider },
-  dividerLabel: {
-    fontSize: 10,
-    letterSpacing: 2,
-    color: Colors.textQuiet,
+  card: { width: "100%", maxWidth: 400, gap: Space.md },
+  header: { gap: Space.xs, marginBottom: Space.xs },
+  title: { color: Palette.onSurface },
+  body: { color: Palette.onSurfaceVariant },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: alpha(Palette.outlineVariant, 0.6),
   },
+  dividerLabel: { color: Palette.outline },
 });

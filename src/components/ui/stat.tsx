@@ -2,8 +2,9 @@ import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { PulseDot } from "@/components/ui/pulse-dot";
-import { Colors } from "@/constants/theme";
+import { Palette, Space } from "@/constants/theme";
 
+/** Small labelled readout: `label-sm` caption over a `mono-md` value. */
 export function Stat({
   label,
   value,
@@ -14,13 +15,13 @@ export function Stat({
   dotColor?: string;
 }) {
   return (
-    <View style={{ gap: 3 }}>
-      <ThemedText type="data" style={styles.statLabel}>
+    <View style={styles.wrap}>
+      <ThemedText variant="labelSm" style={styles.label}>
         {label}
       </ThemedText>
       <View style={styles.valueRow}>
         {dotColor && <PulseDot color={dotColor} />}
-        <ThemedText type="heading" style={styles.statValue}>
+        <ThemedText variant="monoMd" style={styles.value}>
           {value}
         </ThemedText>
       </View>
@@ -29,17 +30,8 @@ export function Stat({
 }
 
 const styles = StyleSheet.create({
-  valueRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  statLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.8,
-    color: Colors.textFaint,
-  },
-  statValue: {
-    fontFamily: "SairaCondensed-SemiBold",
-    fontSize: 19,
-    letterSpacing: 1.1,
-    color: Colors.textBright,
-  },
+  wrap: { gap: Space.xs },
+  valueRow: { flexDirection: "row", alignItems: "center", gap: Space.sm },
+  label: { color: Palette.onSurfaceVariant },
+  value: { color: Palette.onSurface },
 });

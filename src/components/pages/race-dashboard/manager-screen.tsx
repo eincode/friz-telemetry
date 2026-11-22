@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import type { TyreCorner } from "@/app/RaceDashboard";
+import { STAGE_GAP } from "@/components/pages/race-dashboard/box";
 import { FuelManagementBox } from "@/components/pages/race-dashboard/fuel-management-box";
 import { InputPanel } from "@/components/pages/race-dashboard/input-panel";
 import { TyreBox } from "@/components/pages/race-dashboard/tyre-box";
@@ -46,8 +47,8 @@ export function ManagerScreen({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, gap: 9 },
-  body: { flex: 1, minHeight: 0, flexDirection: "row", gap: 9 },
+  root: { flex: 1, gap: STAGE_GAP },
+  body: { flex: 1, minHeight: 0, flexDirection: "row", gap: STAGE_GAP },
   /** The box fills this column, so it spans down to the bottom-left corner. */
   leftCol: { width: 216, minHeight: 0 },
 });

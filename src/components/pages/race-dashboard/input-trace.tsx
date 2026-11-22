@@ -2,6 +2,8 @@ import { useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 
+import { alpha, Glass, Palette, Radius } from "@/constants/theme";
+
 /** One sampled pedal reading. Both channels are 0–100. */
 export interface InputSample {
   throttle: number;
@@ -9,9 +11,11 @@ export interface InputSample {
 }
 
 export const PEDAL_TRACE = {
-  throttle: { stroke: "#57C489", fill: "rgba(87,196,137,0.16)" },
-  brake: { stroke: "#FF6E5E", fill: "rgba(255,110,94,0.16)" },
+  throttle: { stroke: Palette.secondary, fill: alpha(Palette.secondary, 0.14) },
+  brake: { stroke: Palette.error, fill: alpha(Palette.error, 0.14) },
 } as const;
+
+const GRID = alpha(Palette.outlineVariant, 0.55);
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
@@ -76,7 +80,7 @@ export function InputTrace({
               y1={h * f}
               x2={w}
               y2={h * f}
-              stroke="#20252B"
+              stroke={GRID}
               strokeWidth={1}
             />
           ))}
@@ -92,15 +96,17 @@ export function InputTrace({
           <Path
             d={buildPath(brake, capacity, w, h, false)}
             stroke={PEDAL_TRACE.brake.stroke}
-            strokeWidth={1.5}
+            strokeWidth={1.75}
             strokeLinejoin="round"
+            strokeLinecap="round"
             fill="none"
           />
           <Path
             d={buildPath(throttle, capacity, w, h, false)}
             stroke={PEDAL_TRACE.throttle.stroke}
-            strokeWidth={1.5}
+            strokeWidth={1.75}
             strokeLinejoin="round"
+            strokeLinecap="round"
             fill="none"
           />
         </Svg>
@@ -113,9 +119,8 @@ const styles = StyleSheet.create({
   stage: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: "#15181C",
-    borderWidth: 1,
-    borderColor: "#23272C",
+    backgroundColor: Glass.tile.backgroundColor,
+    borderRadius: Radius.md,
     overflow: "hidden",
   },
 });

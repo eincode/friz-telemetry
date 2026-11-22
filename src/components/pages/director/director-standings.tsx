@@ -1,7 +1,7 @@
 import { Box } from "@/components/pages/race-dashboard/box";
-import { formatGap } from "@/components/pages/race-dashboard/leaderboard-box";
+import { formatGap, UNKNOWN_DRIVER_NAME } from "@/components/pages/race-dashboard/leaderboard-box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, HUE } from "@/constants/theme";
+import { alpha, Fonts, Glass, Palette, Radius, Space, Type } from "@/constants/theme";
 import { FOCUS_POSITIONS, focusKey } from "@/service/directorCommand";
 import { SessionMode, useOverlayStore } from "@/store/overlayStore";
 import { useMemo, useState } from "react";
@@ -9,11 +9,11 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 const MODE_LABEL: Record<SessionMode, string> = {
-  race: "RACE",
-  qualifying: "QUALIFYING",
-  practice: "PRACTICE",
+  race: "Race",
+  qualifying: "Qualifying",
+  practice: "Practice",
 };
-const LEADER = Colors.warn;
+const LEADER = Palette.primary;
 /** Dimming for a driver whose telemetry link is down. */
 const DISCONNECTED_OPACITY = 0.4;
 
@@ -41,8 +41,11 @@ function ViewToggle({ value, onChange }: { value: ListView; onChange: (v: ListVi
             hitSlop={6}
             style={[styles.toggleSeg, on && styles.toggleSegOn]}
           >
-            <ThemedText type="data" style={[styles.toggleLabel, on && styles.selectedText]}>
-              {v === "drivers" ? "DRIVERS" : `P1–${FOCUS_POSITIONS}`}
+            <ThemedText
+              variant={v === "drivers" ? "labelLg" : "monoSm"}
+              style={[styles.toggleLabel, on && styles.selectedText]}
+            >
+              {v === "drivers" ? "Drivers" : `P1–${FOCUS_POSITIONS}`}
             </ThemedText>
           </Pressable>
         );
@@ -69,10 +72,7 @@ function PositionGrid({ onSelect }: { onSelect: (rank: number) => void }) {
                 accessibilityLabel={`Focus position ${p}`}
                 style={({ pressed }) => [styles.cell, pressed && styles.rowPressed]}
               >
-                <ThemedText
-                  type="display"
-                  style={[styles.cellLabel, p === 1 && styles.leaderText]}
-                >
+                <ThemedText style={[styles.cellLabel, p === 1 && styles.leaderText]}>
                   P{p}
                 </ThemedText>
               </Pressable>
@@ -104,9 +104,11 @@ export function DirectorStandings({ onFocus }: { onFocus: (rank: number) => void
       right={
         <View style={styles.headRight}>
           {mode ? (
-            <ThemedText type="data" style={styles.mode}>
-              {MODE_LABEL[mode]}
-            </ThemedText>
+            <View style={styles.modeBadge}>
+              <ThemedText variant="labelSm" style={styles.mode}>
+                {MODE_LABEL[mode]}
+              </ThemedText>
+            </View>
           ) : null}
           <ViewToggle value={view} onChange={setView} />
         </View>
@@ -117,54 +119,67 @@ export function DirectorStandings({ onFocus }: { onFocus: (rank: number) => void
         <PositionGrid onSelect={onFocus} />
       ) : standings.length === 0 ? (
         <View style={styles.emptyWrap}>
-          <ThemedText type="data" style={styles.empty}>
-            WAITING FOR DRIVERS
+          <ThemedText variant="bodyMd" style={styles.empty}>
+            Waiting for drivers
           </ThemedText>
         </View>
       ) : (
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          {standings.map((c) => {
-            const isLeader = c.rank === 1;
-            const focusable = focusKey(c.rank) !== null;
-            return (
-              <Animated.View
-                key={c.id}
-                layout={rowLayout}
-                entering={FadeIn.duration(150)}
-                exiting={FadeOut.duration(150)}
-              >
-                <Pressable
-                  onPress={() => onFocus(c.rank)}
-                  disabled={!focusable}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !focusable }}
-                  style={({ pressed }) => [
-                    styles.row,
-                    pressed && styles.rowPressed,
-                    !c.connected && styles.rowDisconnected,
-                  ]}
+        <>
+          <View style={styles.columns}>
+            <ThemedText variant="labelSm" style={[styles.colHead, styles.posCol]}>
+              POS
+            </ThemedText>
+            <ThemedText variant="labelSm" style={[styles.colHead, styles.nameCol]}>
+              DRIVER
+            </ThemedText>
+            <ThemedText variant="labelSm" style={[styles.colHead, styles.gapCol]}>
+              GAP
+            </ThemedText>
+          </View>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {standings.map((c) => {
+              const isLeader = c.rank === 1;
+              const focusable = focusKey(c.rank) !== null;
+              return (
+                <Animated.View
+                  key={c.id}
+                  layout={rowLayout}
+                  entering={FadeIn.duration(150)}
+                  exiting={FadeOut.duration(150)}
                 >
-                  <ThemedText
-                    type="data"
-                    style={[styles.pos, isLeader && styles.leaderText]}
+                  <Pressable
+                    onPress={() => onFocus(c.rank)}
+                    disabled={!focusable}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !focusable }}
+                    style={({ pressed }) => [
+                      styles.row,
+                      pressed && styles.rowPressed,
+                      !c.connected && styles.rowDisconnected,
+                    ]}
                   >
-                    {c.rank}
-                  </ThemedText>
-                  <ThemedText
-                    type="label"
-                    numberOfLines={1}
-                    style={styles.name}
-                  >
-                    {names.get(c.id) ?? `Driver ${c.id}`}
-                  </ThemedText>
-                  <ThemedText type="data" style={[styles.gap, isLeader && styles.leaderText]}>
-                    {isLeader ? "LEADER" : formatGap(c.toLeader)}
-                  </ThemedText>
-                </Pressable>
-              </Animated.View>
-            );
-          })}
-        </ScrollView>
+                    <ThemedText style={[styles.pos, isLeader && styles.leaderText]}>
+                      {c.rank}
+                    </ThemedText>
+                    <ThemedText variant="titleMd" numberOfLines={1} style={styles.name}>
+                      {c.unknown ? UNKNOWN_DRIVER_NAME : (names.get(c.id) ?? `Driver ${c.id}`)}
+                    </ThemedText>
+                    <ThemedText
+                      variant={isLeader ? "labelSm" : "monoSm"}
+                      style={[styles.gap, styles.gapCol, isLeader && styles.leaderText]}
+                    >
+                      {isLeader ? "LEADER" : formatGap(c.toLeader)}
+                    </ThemedText>
+                  </Pressable>
+                </Animated.View>
+              );
+            })}
+          </ScrollView>
+        </>
       )}
     </Box>
   );
@@ -172,94 +187,81 @@ export function DirectorStandings({ onFocus }: { onFocus: (rank: number) => void
 
 const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 0 },
-  headRight: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headRight: { flexDirection: "row", alignItems: "center", gap: Space.sm },
+  modeBadge: {
+    minHeight: 24,
+    paddingHorizontal: Space.md,
+    justifyContent: "center",
+    borderRadius: Radius.full,
+    backgroundColor: Glass.tile.backgroundColor,
+  },
+  mode: { color: Palette.onSurfaceVariant },
   toggle: {
     flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: 5,
-    borderColor: "#182028",
-    overflow: "hidden",
+    padding: 3,
+    gap: 2,
+    borderRadius: Radius.full,
+    backgroundColor: Glass.tile.backgroundColor,
   },
   toggleSeg: {
     minHeight: 30,
-    paddingHorizontal: 12,
+    paddingHorizontal: Space.md,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0A0C0F",
+    borderRadius: Radius.full,
   },
-  toggleSegOn: { backgroundColor: Colors.accentDim },
-  toggleLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    letterSpacing: 1.4,
-    color: Colors.textDim,
-  },
-  grid: { flex: 1, minHeight: 0, gap: 6 },
-  gridRow: { flex: 1, flexDirection: "row", gap: 6 },
+  toggleSegOn: { backgroundColor: alpha(Palette.primary, 0.18) },
+  toggleLabel: { color: Palette.onSurfaceVariant },
+  grid: { flex: 1, minHeight: 0, gap: Space.sm },
+  gridRow: { flex: 1, flexDirection: "row", gap: Space.sm },
   cell: {
+    ...Glass.tile,
     flex: 1,
-    minHeight: 48,
+    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: 5,
-    borderColor: "#182028",
-    backgroundColor: "#0A0C0F",
   },
   cellLabel: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 28,
-    letterSpacing: 1,
-    color: Colors.textMuted,
-  },
-  mode: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: Colors.textDim,
+    ...Type.monoLg,
+    fontSize: 22,
+    lineHeight: 26,
+    color: Palette.onSurface,
   },
   emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: Colors.textFaint,
-  },
-  list: { flex: 1, minHeight: 0 },
-  listContent: { gap: 6 },
-  row: {
+  empty: { color: Palette.onSurfaceVariant },
+  columns: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    minHeight: 56,
-    borderWidth: 1,
-    borderRadius: 5,
-    borderColor: "#182028",
-    backgroundColor: "#0A0C0F",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    gap: Space.md,
+    paddingHorizontal: Space.lg,
   },
-  rowPressed: { borderColor: Colors.borderPressed },
+  colHead: { color: Palette.warning },
+  posCol: { width: 30 },
+  nameCol: { flex: 1 },
+  gapCol: { minWidth: 72, textAlign: "right" },
+  list: { flex: 1, minHeight: 0 },
+  listContent: { gap: Space.sm },
+  row: {
+    ...Glass.tile,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.md,
+    minHeight: 52,
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.sm,
+  },
+  rowPressed: { backgroundColor: alpha(Palette.primary, 0.16) },
   rowDisconnected: { opacity: DISCONNECTED_OPACITY },
-  selectedText: { color: Colors.accent },
+  selectedText: { color: Palette.primary },
   leaderText: { color: LEADER },
   pos: {
+    ...Type.monoMd,
     width: 30,
-    fontFamily: "IBMPlexMono-Regular",
+    fontFamily: Fonts.monoSemiBold,
     fontSize: 20,
-    color: HUE.position.label,
+    lineHeight: 24,
+    color: Palette.onSurfaceVariant,
   },
-  name: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: "SairaCondensed-SemiBold",
-    fontSize: 22,
-    letterSpacing: 0.6,
-    color: Colors.textMuted,
-  },
-  gap: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 14,
-    color: Colors.textDim,
-  },
+  name: { flex: 1, minWidth: 0, color: Palette.onSurface },
+  gap: { color: Palette.onSurfaceVariant },
 });

@@ -1,3 +1,4 @@
+import { STAGE_GAP } from "@/components/pages/race-dashboard/box";
 import { DirectorMessage, DirectorPopup } from "@/components/pages/race-dashboard/director-popup";
 import { FuelBox } from "@/components/pages/race-dashboard/fuel-box";
 import { GapBox } from "@/components/pages/race-dashboard/gap-box";
@@ -13,7 +14,8 @@ import { SectorBox } from "@/components/pages/race-dashboard/sector-box";
 import { TimesBox } from "@/components/pages/race-dashboard/times-box";
 import { TyreBox } from "@/components/pages/race-dashboard/tyre-box";
 import { ScaledStage } from "@/components/ui/scaled-stage";
-import { Colors } from "@/constants/theme";
+import { ScreenBackground } from "@/components/ui/screen-background";
+import { Palette } from "@/constants/theme";
 import { useTelemetryMapped } from "@/hooks/use-telemetry-mapped";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
 import { useOverlayStore } from "@/store/overlayStore";
@@ -25,7 +27,7 @@ import { startTelemetryBridge, stopTelemetryBridge } from "@/utils/telemetry.ts/
 import { TRACKS } from "@/utils/telemetry.ts/trackMatch";
 import { Vec3 } from "@/utils/telemetry.ts/types";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { AppState, LayoutChangeEvent, StyleSheet, View, ViewStyle } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -33,6 +35,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 export type TyreCorner = "FL" | "FR" | "RL" | "RR";
+
+/**
+ * The midnight backdrop sits still behind the pager, so the glass cards slide
+ * over it. Memoised: this screen re-renders on every telemetry packet.
+ */
+const Backdrop = memo(ScreenBackground);
 
 export interface Telemetry {
   position: number;
@@ -124,8 +132,8 @@ export default function TelemetryDashboardScreen() {
   const track = useConsoleConnectionStore((s) => s.track);
   const sectorTimes = useConsoleConnectionStore((s) => s.sectorTimes);
   // In a server session the map is pinned to the session's track, so
-  // everyone is drawn on the same layout whatever the local matcher thinks.
-  // Falls back to the local match when the server's track isn't bundled here.
+  // everyone is drawn on the same layout. The local matcher doesn't run then
+  // (see consoleConnectionStore), so `track` is only the offline match.
   const serverTrackId = useOverlayStore((s) => s.trackId);
   const serverTrack = useMemo(
     () => (serverTrackId ? (TRACKS.find((t) => t.id === serverTrackId) ?? null) : null),
@@ -205,14 +213,16 @@ export default function TelemetryDashboardScreen() {
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => setDismissed(false), [directorMessage]);
 
-  const dismiss = () => {
+  // Stable, so the memoised popup skips the per-packet re-renders.
+  const dismiss = useCallback(() => {
     setDismissed(true);
-  };
+  }, []);
 
   return (
     <GestureHandlerRootView>
       <GestureDetector gesture={Gesture.Simultaneous(tripleTap, pan)}>
         <View style={styles.swipeRoot} onLayout={onLayout}>
+          <Backdrop />
           <Animated.View style={[styles.pager, pagerStyle]}>
             {/* Swipe-left page — Manager */}
             <View style={[styles.root, pad]}>
@@ -308,21 +318,21 @@ export default function TelemetryDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  swipeRoot: { flex: 1, overflow: "hidden" },
+  swipeRoot: { flex: 1, overflow: "hidden", backgroundColor: Palette.background },
   pager: { flex: 1, flexDirection: "row" },
+  // Transparent: the shared backdrop shows through every page.
   root: {
     flex: 1,
-    backgroundColor: Colors.background,
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 12,
-    gap: 9,
+    gap: STAGE_GAP,
   },
-  stage: { gap: 9 },
+  stage: { gap: STAGE_GAP },
   mapPage: { minHeight: 0, flexDirection: "row" },
-  mapHalf: { flex: 1, minWidth: 0, gap: 9 },
+  mapHalf: { flex: 1, minWidth: 0, gap: STAGE_GAP },
 
-  grid: { flex: 1, flexDirection: "row", gap: 9, minHeight: 0 },
-  leftCol: { width: 216, gap: 9 },
-  centerCol: { flex: 1, minWidth: 0, gap: 9 },
-  row9: { flexDirection: "row", gap: 9 },
+  grid: { flex: 1, flexDirection: "row", gap: STAGE_GAP, minHeight: 0 },
+  leftCol: { width: 216, gap: STAGE_GAP },
+  centerCol: { flex: 1, minWidth: 0, gap: STAGE_GAP },
+  row9: { flexDirection: "row", gap: STAGE_GAP },
 });

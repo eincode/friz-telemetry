@@ -1,8 +1,9 @@
 import { StyleSheet, TextStyle, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { Fonts, Palette, Type } from "@/constants/theme";
 
+/** Large tabular readout with an optional "/of" suffix (position, lap). */
 export function BigValue({
   value,
   of,
@@ -14,30 +15,21 @@ export function BigValue({
 }) {
   return (
     <View style={styles.baseline}>
-      <ThemedText type="display" style={[styles.bigValue, style]}>
-        {value}
-      </ThemedText>
-      {of ? (
-        <ThemedText type="data" style={styles.ofValue}>
-          /{of}
-        </ThemedText>
-      ) : null}
+      <ThemedText style={[styles.bigValue, style]}>{value}</ThemedText>
+      {of ? <ThemedText style={styles.ofValue}>/{of}</ThemedText> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  baseline: { flexDirection: "row", alignItems: "baseline", gap: 3 },
+  baseline: { flexDirection: "row", alignItems: "baseline", gap: 2 },
   bigValue: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 46,
-    marginTop: "-20%",
-    marginBottom: "-20%",
-    color: Colors.text,
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 34,
+    lineHeight: 36,
+    letterSpacing: -0.5,
+    color: Palette.onSurface,
   },
-  ofValue: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 12,
-    color: "#6B7580",
-  },
+  ofValue: { ...Type.monoSm, color: Palette.onSurfaceVariant },
 });

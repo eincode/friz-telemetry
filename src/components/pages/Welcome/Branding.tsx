@@ -1,69 +1,76 @@
-import { Platform, StyleSheet, View } from "react-native";
+import * as Application from "expo-application";
+import Constants from "expo-constants";
+import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { GlassTile } from "@/components/ui/glass-card";
 import { Stat } from "@/components/ui/stat";
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Space, Type } from "@/constants/theme";
 import {
   ConnectionStatus,
   useConsoleConnectionStore,
 } from "@/store/consoleConnectionStore";
 
+// Emerald is reserved for a live connection; coral for a failure.
 const STATUS_COLOR: Record<ConnectionStatus, string> = {
-  idle: Colors.textFaint,
-  connecting: Colors.warn,
-  connected: Colors.success,
-  error: Colors.error,
+  idle: Palette.outline,
+  connecting: Palette.primary,
+  connected: Palette.secondary,
+  error: Palette.error,
 };
 
 const STATUS_MESSAGE: Record<ConnectionStatus, string> = {
-  idle: "IDLE",
-  connecting: "CONNECTING",
-  connected: "CONNECTED",
-  error: "ERROR",
+  idle: "Idle",
+  connecting: "Connecting",
+  connected: "Connected",
+  error: "Error",
 };
+
+// Read from the installed binary (CFBundleShortVersionString / CFBundleVersion on
+// iOS, versionName / versionCode on Android), so every EAS build shows its own
+// number. Web has no native binary, so fall back to the app config version.
+const APP_VERSION =
+  Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "—";
+const BUILD_NUMBER = Application.nativeBuildVersion;
 
 export function Branding() {
   const status = useConsoleConnectionStore((s) => s.status);
   return (
     <View style={styles.brandCol}>
-      <View style={styles.row10}>
-        <View style={styles.rule} />
-        <ThemedText type="data" style={styles.kicker}>
-          SYSTEM READY · v1.0.0
+      <View style={styles.kickerRow}>
+        <ThemedText variant="labelSm" style={styles.kicker}>
+          SYSTEM READY
+        </ThemedText>
+        <View style={styles.kickerDot} />
+        <ThemedText variant="monoSm" style={styles.version}>
+          v{APP_VERSION}
+          {BUILD_NUMBER ? ` (build ${BUILD_NUMBER})` : ""}
         </ThemedText>
       </View>
 
-      <View style={styles.displayStack}>
-        <ThemedText type="display" style={styles.display}>
-          FRIZ{"\n"}
+      <ThemedText style={styles.headline}>
+        Live telemetry for{"\n"}
+        <ThemedText style={[styles.headline, styles.headlineAccent]}>
+          Gran Turismo 7
         </ThemedText>
-        <ThemedText
-          type="display"
-          style={{
-            fontSize: 66,
-            color: Colors.accent,
-            ...Platform.select({
-              ios: { marginTop: "-36%" },
-              android: { marginTop: -125 },
-            }),
-          }}
-        >
-          TELEMETRY
-        </ThemedText>
-      </View>
+      </ThemedText>
 
-      <ThemedText type="body" style={styles.lede}>
+      <ThemedText variant="bodyMd" style={styles.lede}>
         Live lap, tyre and throttle data read straight from your console
         session. No account, no setup.
       </ThemedText>
 
       <View style={styles.statRow}>
-        <Stat
-          label="LOCAL FEED"
-          value={STATUS_MESSAGE[status]}
-          dotColor={STATUS_COLOR[status]}
-        />
-        <Stat label="SAMPLE RATE" value="60 HZ" />
+        <GlassTile style={styles.tile} padding={Space.md}>
+          <Stat
+            label="LOCAL FEED"
+            value={STATUS_MESSAGE[status]}
+            dotColor={STATUS_COLOR[status]}
+          />
+        </GlassTile>
+        <GlassTile style={styles.tile} padding={Space.md}>
+          <Stat label="SAMPLE RATE" value="60 Hz" />
+        </GlassTile>
       </View>
     </View>
   );
@@ -71,32 +78,23 @@ export function Branding() {
 
 const styles = StyleSheet.create({
   brandCol: {
-    flex: 1.05,
+    flex: 1.1,
     justifyContent: "center",
-    gap: 16,
-    paddingRight: 34,
-    borderRightWidth: 1,
-    borderRightColor: Colors.hairlineDim,
+    gap: Space.md,
+    paddingRight: Space.section,
   },
-  row10: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rule: { width: 26, height: 2, backgroundColor: Colors.accent },
-  kicker: {
-    fontSize: 11,
-    letterSpacing: 2,
-    color: Colors.textTertiary,
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: Space.sm },
+  kicker: { color: Palette.onSurfaceVariant },
+  kickerDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: alpha(Palette.onSurfaceVariant, 0.6),
   },
-  displayStack: { marginTop: -30, marginBottom: -30 },
-  display: {
-    fontSize: 66,
-    letterSpacing: 1,
-    color: Colors.text,
-  },
-  lede: {
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: -20,
-    color: Colors.textDim,
-    maxWidth: 330,
-  },
-  statRow: { flexDirection: "row", gap: 26, marginTop: 6 },
+  version: { color: Palette.outline },
+  headline: { ...Type.headlineLg, color: Palette.onSurface },
+  headlineAccent: { color: Palette.primary },
+  lede: { color: Palette.onSurfaceVariant, maxWidth: 360 },
+  statRow: { flexDirection: "row", gap: Space.md, marginTop: Space.xs },
+  tile: { minWidth: 136, paddingHorizontal: Space.lg },
 });

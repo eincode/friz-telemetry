@@ -1,7 +1,7 @@
-import { Box } from "@/components/pages/race-dashboard/box";
+import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
 import { PulseDot } from "@/components/ui/pulse-dot";
-import { Colors, HUE } from "@/constants/theme";
+import { alpha, Fonts, Glass, HUE, Palette, Radius, Type } from "@/constants/theme";
 import { useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
 import { useTelemetryServerStore } from "@/store/telemetryServerStore";
@@ -21,13 +21,14 @@ const SESSION_PADDING = 28;
  * tiny; without a cap the first few metres would fill the whole box.
  */
 const MAX_SCALE = 1;
-const TRACK_EDGE = "#2A333C";
-const TRACK_SURFACE = "#5B6976";
+/** Traced outline: a dark casing under a lighter slate surface. */
+const TRACK_EDGE = Palette.surfaceContainerHighest;
+const TRACK_SURFACE = Palette.outline;
 /** Known-track rendering: road fill, kerb lines, start/finish and sector marks. */
-const ROAD_FILL = "#3A4651";
-const ROAD_EDGE = "#7A8996";
-const START_FINISH = Colors.white;
-const SECTOR_MARK = Colors.warn;
+const ROAD_FILL = Palette.outlineVariant;
+const ROAD_EDGE = Palette.outline;
+const START_FINISH = Palette.onSurface;
+const SECTOR_MARK = Palette.warning;
 /** Narrowest the road is drawn, in px, so it stays visible on big tracks. */
 const MIN_ROAD_PX = 3;
 /** Start/finish and sector marks stick out this far past each edge, in px. */
@@ -42,12 +43,15 @@ const CAR_ARROW = "M10 0 L-6 -7 L-2.5 0 L-6 7 Z";
  * dot with a leader line out to a tag showing its place and a short name.
  * Our own car keeps its arrow and gets a tag in the primary colour.
  */
-const LEADER_COLOR = Colors.warn;
-const OPPONENT_COLOR = "#ff3344";
-const TAG_BG = Colors.background;
-const TAG_INK = Colors.text;
-const TAG_INK_DIM = "rgba(242,245,248,0.4)";
-const LEADER_LINE = "rgba(242,245,248,0.55)";
+const SELF_COLOR = Palette.primary;
+const LEADER_COLOR = Palette.warning;
+const OPPONENT_COLOR = Palette.onSurface;
+const TAG_BG = alpha(Palette.surfaceContainerHighest, 0.94);
+const TAG_INK = Palette.onSurface;
+const TAG_INK_DIM = Palette.onSurfaceVariant;
+const LEADER_LINE = alpha(Palette.onSurfaceVariant, 0.6);
+/** Dark ring around each car dot, so it reads on the road. */
+const DOT_RING = Palette.surface;
 /** Dimming for a driver whose telemetry link is down. */
 const DISCONNECTED_OPACITY = 0.4;
 const DOT_R = 4.5;
@@ -59,7 +63,7 @@ const TAG_PAD_X = 4;
 const TAG_GAP = 4;
 const TAG_RANK_SIZE = 8;
 const TAG_NAME_SIZE = 9;
-/** Glyph advance of IBM Plex Mono, as a fraction of the font size. */
+/** Glyph advance of Red Hat Mono, as a fraction of the font size. */
 const MONO_ADVANCE = 0.6;
 /** Leader-line lengths tried for each tag, shortest first, in px. */
 const LEADER_LENGTHS = [14, 26, 40];
@@ -215,7 +219,7 @@ const TrackLayer = memo(function TrackLayer({
       ) : (
         <Path
           d={path}
-          stroke={Colors.primary}
+          stroke={Palette.primary}
           strokeOpacity={0.55}
           strokeWidth={3}
           fill="none"
@@ -338,7 +342,7 @@ function placeTags(markers: Marker[], width: number, height: number): PlacedTag[
     // Leader line ends on the tag edge nearest the car.
     const ex = Math.min(Math.max(m.x, box.x), box.x + box.w);
     const ey = Math.min(Math.max(m.y, box.y), box.y + box.h);
-    const color = m.self ? Colors.primary : m.rank === 1 ? LEADER_COLOR : OPPONENT_COLOR;
+    const color = m.self ? SELF_COLOR : m.rank === 1 ? LEADER_COLOR : OPPONENT_COLOR;
     return { ...m, box, ex, ey, rankW, color };
   });
 }
@@ -480,7 +484,7 @@ const CarArrowShape = memo(function CarArrowShape() {
   const h = CAR_BOX / 2;
   return (
     <Svg width={CAR_BOX} height={CAR_BOX} viewBox={`${-h} ${-h} ${CAR_BOX} ${CAR_BOX}`}>
-      <Path d={CAR_ARROW} fill={Colors.primary} stroke="rgba(255,255,255,0.9)" strokeWidth={1.5} strokeLinejoin="round" />
+      <Path d={CAR_ARROW} fill={SELF_COLOR} stroke={Palette.onSurface} strokeWidth={1.5} strokeLinejoin="round" />
     </Svg>
   );
 });
@@ -498,10 +502,10 @@ function ServerLinkIndicator() {
   const status = useTelemetryServerStore((s) => s.status);
   if (!inSession || (status === "connected" && !sending)) return null;
   const state = sending
-    ? { color: Colors.success, label: "LIVE", pulse: true, a11y: "Sending telemetry to server" }
+    ? { color: Palette.secondary, label: "LIVE", pulse: true, a11y: "Sending telemetry to server" }
     : status === "reconnecting"
-      ? { color: Colors.warn, label: "RECONNECTING", pulse: true, a11y: "Reconnecting to server" }
-      : { color: Colors.error, label: "OFFLINE", pulse: false, a11y: "Disconnected from server" };
+      ? { color: Palette.warning, label: "RECONNECTING", pulse: true, a11y: "Reconnecting to server" }
+      : { color: Palette.error, label: "OFFLINE", pulse: false, a11y: "Disconnected from server" };
   return (
     <View style={styles.link} pointerEvents="none" accessible accessibilityLabel={state.a11y}>
       {state.pulse ? (
@@ -509,7 +513,7 @@ function ServerLinkIndicator() {
       ) : (
         <View style={[styles.linkDot, { backgroundColor: state.color }]} />
       )}
-      <ThemedText type="data" style={[styles.linkLabel, { color: state.color }]}>
+      <ThemedText style={[styles.linkLabel, { color: state.color }]}>
         {state.label}
       </ThemedText>
     </View>
@@ -556,7 +560,7 @@ export function MapBox({
   const header = (
     <View style={styles.header}>
       {track ? null : (
-        <ThemedText type="data" style={complete ? styles.statusDim : styles.status}>
+        <ThemedText style={complete ? styles.statusDim : styles.status}>
           {complete ? "UNKNOWN TRACK" : points.length ? "MAPPING…" : "WAITING"}
         </ThemedText>
       )}
@@ -567,7 +571,7 @@ export function MapBox({
         accessibilityLabel="Reset session"
         style={({ pressed }) => [styles.reset, pressed && styles.resetPressed]}
       >
-        <ThemedText type="data" style={styles.resetLabel}>
+        <ThemedText style={styles.resetLabel}>
           RESET
         </ThemedText>
       </Pressable>
@@ -590,9 +594,7 @@ export function MapBox({
             </View>
           </>
         ) : size.w > 0 ? (
-          <ThemedText type="data" style={styles.hint}>
-            Mapping starts at the next lap
-          </ThemedText>
+          <ThemedText style={styles.hint}>Mapping starts at the next lap</ThemedText>
         ) : null /* Not measured yet (just mounted): don't flash the hint. */}
         <ServerLinkIndicator />
       </View>
@@ -602,7 +604,6 @@ export function MapBox({
 
 const styles = StyleSheet.create({
   box: {
-    borderColor: HUE.steering.border,
     flex: 1,
     minHeight: 0,
   },
@@ -618,46 +619,26 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   reset: {
-    borderWidth: 1,
-    borderColor: HUE.steering.border,
-    borderRadius: 3,
-    paddingHorizontal: 6,
+    borderRadius: Radius.full,
+    backgroundColor: Glass.tile.backgroundColor,
+    paddingHorizontal: 10,
     paddingVertical: 2,
   },
   resetPressed: {
-    backgroundColor: HUE.steering.border,
+    backgroundColor: alpha(Palette.primary, 0.16),
   },
-  resetLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: HUE.steering.label,
-  },
-  status: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: Colors.primary,
-  },
-  statusDim: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: Colors.textDim,
-  },
+  resetLabel: { ...boxLabelStyle, color: HUE.steering.label },
+  status: { ...boxLabelStyle, color: Palette.primary },
+  statusDim: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
   link: {
     position: "absolute",
     top: 6,
     right: 6,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
   },
-  linkLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 8,
-    letterSpacing: 1.4,
-  },
+  linkLabel: { ...boxLabelStyle, fontSize: 10, lineHeight: 14 },
   linkDot: {
     width: 6,
     height: 6,
@@ -675,25 +656,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: TAG_GAP,
     paddingLeft: TAG_PAD_X,
+    borderRadius: 4,
     backgroundColor: TAG_BG,
     borderLeftWidth: TAG_STRIP_W,
   },
   tagRank: {
     flexShrink: 0,
-    fontFamily: "IBMPlexMono-Bold",
+    fontFamily: Fonts.monoBold,
     fontSize: TAG_RANK_SIZE,
     color: TAG_INK_DIM,
     includeFontPadding: false,
   },
   tagName: {
     flexShrink: 0,
-    fontFamily: "IBMPlexMono-Bold",
+    fontFamily: Fonts.monoBold,
     fontSize: TAG_NAME_SIZE,
     color: TAG_INK,
     includeFontPadding: false,
   },
   tagNameSelf: {
-    color: Colors.primary,
+    color: SELF_COLOR,
   },
   dot: {
     position: "absolute",
@@ -701,7 +683,7 @@ const styles = StyleSheet.create({
     height: DOT_R * 2,
     borderRadius: DOT_R,
     borderWidth: 1.25,
-    borderColor: TAG_INK,
+    borderColor: DOT_RING,
   },
   car: {
     position: "absolute",
@@ -710,9 +692,5 @@ const styles = StyleSheet.create({
     width: CAR_BOX,
     height: CAR_BOX,
   },
-  hint: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    color: Colors.textDim,
-  },
+  hint: { ...Type.bodyMd, color: Palette.onSurfaceVariant },
 });

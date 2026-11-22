@@ -1,9 +1,10 @@
 import { StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { ThemedText } from "@/components/themed-text";
 import { PulseDot } from "@/components/ui/pulse-dot";
 import { SecondaryButton } from "@/components/ui/secondary-button";
-import { Colors } from "@/constants/theme";
+import { alpha, Glass, Palette, Radius, Space, Type } from "@/constants/theme";
 
 export function TitleRow({
   onBack,
@@ -18,30 +19,78 @@ export function TitleRow({
   selectedCountdown: number | null;
   joining: boolean;
 }) {
+  const subtitle = joining
+    ? "Connecting you to the console…"
+    : selectedCountdown != null
+      ? "Tap your card again to cancel."
+      : "Choose who you're driving as to open the race dashboard.";
+
   return (
     <View style={styles.titleRow}>
-      <View style={styles.row16}>
+      <View style={styles.lead}>
         <SecondaryButton
-          text="BACK"
+          text="Back"
           onPress={onBack}
-          containerStyle={{ paddingVertical: 4, paddingHorizontal: 8 }}
+          containerStyle={styles.back}
         >
-          <View style={styles.backGlyph} />
+          <Svg width={14} height={14} viewBox="0 0 14 14">
+            <Path
+              d="M8.5 3 L4.5 7 L8.5 11"
+              stroke={Palette.onSurface}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </Svg>
         </SecondaryButton>
-        <ThemedText style={styles.title} numberOfLines={1}>
-          {joining
-            ? "JOINING SESSION"
-            : selectedCountdown != null
-              ? `ENTERING DASHBOARD IN ${selectedCountdown}`
-              : "SELECT DRIVER"}
-        </ThemedText>
+        <View style={styles.heading}>
+          <ThemedText
+            variant="headlineLgMobile"
+            style={styles.title}
+            numberOfLines={1}
+          >
+            {joining ? (
+              "Joining session"
+            ) : selectedCountdown != null ? (
+              <>
+                Entering dashboard in{" "}
+                <ThemedText style={styles.titleNum}>
+                  {selectedCountdown}
+                </ThemedText>
+              </>
+            ) : (
+              "Select driver"
+            )}
+          </ThemedText>
+          <ThemedText
+            variant="bodyMd"
+            style={styles.subtitle}
+            numberOfLines={1}
+          >
+            {subtitle}
+          </ThemedText>
+        </View>
       </View>
 
-      <View style={styles.row10}>
-        <PulseDot color={Colors.accent} />
-        <ThemedText style={styles.serverLine}>
-          {"CONNECTED"} · {isLoading ? "—" : `${driverCount} DRIVERS`}
+      <View style={styles.status}>
+        <PulseDot color={Palette.secondary} />
+        <ThemedText variant="labelLg" style={styles.statusText}>
+          Connected
         </ThemedText>
+        <View style={styles.statusDivider} />
+        {isLoading ? (
+          <ThemedText variant="monoSm" style={styles.statusMeta}>
+            —
+          </ThemedText>
+        ) : (
+          <ThemedText variant="bodyMd" style={styles.statusMeta}>
+            <ThemedText variant="monoSm" style={styles.statusCount}>
+              {driverCount}
+            </ThemedText>{" "}
+            drivers
+          </ThemedText>
+        )}
       </View>
     </View>
   );
@@ -50,31 +99,49 @@ export function TitleRow({
 const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
+    gap: Space.lg,
   },
-  title: {
-    fontFamily: "SairaCondensed-SemiBold",
-    fontSize: 28,
-    letterSpacing: 4.5,
-    color: Colors.text,
+  lead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.lg,
+    flexShrink: 1,
   },
-  serverLine: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    letterSpacing: 1.8,
-    color: "#6B7580",
+  back: {
+    minHeight: 44,
+    paddingVertical: Space.sm,
+    paddingLeft: Space.md,
+    paddingRight: Space.lg,
+    gap: Space.sm,
   },
-  backGlyph: {
-    width: 0,
-    height: 0,
-    borderTopWidth: 4.5,
-    borderBottomWidth: 4.5,
-    borderRightWidth: 8,
-    borderTopColor: "transparent",
-    borderBottomColor: "transparent",
-    borderRightColor: Colors.textDim,
+  heading: { flexShrink: 1, gap: 2 },
+  title: { color: Palette.onSurface },
+  titleNum: {
+    ...Type.monoLg,
+    fontSize: 26,
+    lineHeight: 32,
+    color: Palette.primary,
   },
-  row10: { flexDirection: "row", alignItems: "center", gap: 10 },
-  row16: { flexDirection: "row", alignItems: "center", gap: 16 },
+  subtitle: { color: Palette.onSurfaceVariant },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.sm,
+    paddingVertical: Space.sm,
+    paddingHorizontal: Space.lg,
+    borderRadius: Radius.full,
+    backgroundColor: Glass.card.backgroundColor,
+    borderWidth: 1,
+    borderColor: Glass.card.borderColor,
+  },
+  statusText: { color: Palette.secondary },
+  statusDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: alpha(Palette.outlineVariant, 0.6),
+  },
+  statusMeta: { color: Palette.onSurfaceVariant },
+  statusCount: { color: Palette.onSurface },
 });

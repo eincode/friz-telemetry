@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 
 import { Box } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { Fonts, Palette } from "@/constants/theme";
 
 /** ±S.sss vs the previous lap. */
 function formatGap(ms: number | null): string {
@@ -12,22 +12,22 @@ function formatGap(ms: number | null): string {
 }
 
 export function GapBox({ gapMs }: { gapMs: number | null }) {
-  const color = gapMs == null ? Colors.textFaint : gapMs <= 0 ? Colors.success : Colors.error;
+  const color = gapMs == null ? Palette.outline : gapMs <= 0 ? Palette.secondary : Palette.error;
   return (
     <Box hue="times" label="GAP · PREV LAP">
-      <ThemedText type="display" style={[styles.value, { color }]}>
-        {formatGap(gapMs)}
-      </ThemedText>
+      <ThemedText style={[styles.value, { color }]}>{formatGap(gapMs)}</ThemedText>
     </Box>
   );
 }
 
 const styles = StyleSheet.create({
-  // Large and centred so it reads at a glance. Not BigValue: its percentage
-  // margins resolve against width and break in a full-width box.
+  // Large and centred so it reads at a glance.
   value: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 40,
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.5,
     textAlign: "center",
   },
 });

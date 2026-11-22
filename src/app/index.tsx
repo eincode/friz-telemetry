@@ -7,9 +7,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Action } from "@/components/pages/Welcome/Action";
 import { Branding } from "@/components/pages/Welcome/Branding";
 import { AmbientGraph } from "@/components/ui/ambient-graph";
+import { ScreenBackground } from "@/components/ui/screen-background";
 import { TopBar } from "@/components/ui/top-bar";
 import { WebBadge } from "@/components/web-badge";
-import { Colors } from "@/constants/theme";
+import { Palette, Space } from "@/constants/theme";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
 import { useServerStore } from "@/store/serverStore";
 
@@ -25,8 +26,8 @@ export default function HomeScreen() {
   const disconnect = useConsoleConnectionStore((s) => s.disconnect);
   const clearSession = useServerStore((s) => s.clearSession);
   const pad: ViewStyle = {
-    paddingLeft: Math.max(30, insets.left),
-    paddingRight: Math.max(30, insets.right),
+    paddingLeft: Math.max(Space.section, insets.left),
+    paddingRight: Math.max(Space.section, insets.right),
   };
 
   useEffect(() => {
@@ -38,8 +39,15 @@ export default function HomeScreen() {
   return (
     <QueryClientProvider client={queryClient}>
       <View style={styles.root}>
+        <ScreenBackground />
         <TopBar style={pad} />
-        <View style={[styles.body, pad]}>
+        <View
+          style={[
+            styles.body,
+            pad,
+            { paddingBottom: Math.max(Space.lg, insets.bottom) },
+          ]}
+        >
           <AmbientGraph />
 
           <Branding />
@@ -63,17 +71,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    flexDirection: "row",
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  root: { flex: 1, backgroundColor: Palette.background },
 
-  root: { flex: 1, backgroundColor: Colors.background },
-
-  body: { flex: 1, flexDirection: "row" },
+  body: { flex: 1, flexDirection: "row", alignItems: "stretch" },
 });

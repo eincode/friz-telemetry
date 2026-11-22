@@ -1,8 +1,9 @@
-import { Box } from "@/components/pages/race-dashboard/box";
+import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, HUE } from "@/constants/theme";
-import { SessionMode, useOverlayStore } from "@/store/overlayStore";
+import { alpha, Fonts, Glass, HUE, Palette, Radius, Type } from "@/constants/theme";
+import { OverlayStanding, SessionMode, useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
+import { formatLapTime } from "@/utils/formatLapTime";
 import { useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
@@ -12,9 +13,14 @@ const MODE_LABEL: Record<SessionMode, string> = {
   qualifying: "QUALIFYING",
   practice: "PRACTICE",
 };
-const LEADER = Colors.warn;
+const LEADER = Palette.warning;
 /** Dimming for a driver whose telemetry link is down. */
 const DISCONNECTED_OPACITY = 0.4;
+/** Name and gap text for a place the game reports no connected driver in. */
+export const UNKNOWN_DRIVER_NAME = "Unknown driver";
+const UNKNOWN_GAP_TEXT = "---";
+/** Opacity of an unknown row's text, so it reads as a placeholder. */
+const UNKNOWN_TEXT_OPACITY = 0.55;
 
 // Timing-based ease-out: settles exactly on target, no spring overshoot/jiggle.
 const rowLayout = LinearTransition.duration(220).easing(Easing.out(Easing.cubic));
@@ -27,10 +33,33 @@ export function formatGap(s: number | null): string {
   return m > 0 ? `+${m}:${rest.padStart(6, "0")}` : `+${rest}`;
 }
 
+/** Two value columns per row, by session mode. */
+interface Columns {
+  heads: [string, string];
+  values: (c: OverlayStanding, isLeader: boolean) => [string, string];
+}
+
+const RACE_COLUMNS: Columns = {
+  heads: ["INT", "LEADER"],
+  // Interval: the server's game-order gap label where it has one (the same
+  // text the broadcast overlay shows), else its inferred gap.
+  values: (c, isLeader) =>
+    isLeader ? ["—", "LEADER"] : [c.gapText ?? formatGap(c.toAhead), formatGap(c.toLeader)],
+};
+
+const TIMED_COLUMNS: Columns = {
+  heads: ["BEST", "GAP"],
+  values: (c, isLeader) => [formatLapTime(c.bestLapMs), isLeader ? "—" : formatGap(c.toLeader)],
+};
+
 /**
- * Everyone in the server session, in the server's race order, with the gap to
- * the car ahead and to the leader. Gaps are on track in a race and on best
- * lap in qualifying and practice. Order and gaps refresh together once a
+ * Everyone in the server session, in the same order as the broadcast
+ * overlay's leaderboard: the places each driver's game reports by default, or
+ * the server's inferred order when the overlay control switches to it.
+ * Places the game counts but no connected driver reports show as unknown
+ * rows, so the ranks after them stay right. A race shows the interval and
+ * the gap to the leader; qualifying and practice show each driver's session
+ * best and its gap to the fastest. Order and gaps refresh together once a
  * second, so drivers trading places don't keep reshuffling the rows. Reads
  * the overlay feed itself so its updates only redraw this box.
  */
@@ -40,6 +69,7 @@ export function LeaderboardBox() {
   const mode = useOverlayStore((s) => s.mode);
   const selfId = useServerStore((s) => s.driverId);
   const names = useMemo(() => new Map(roster.map((r) => [r.id, r.name])), [roster]);
+  const columns = mode === "race" || mode === null ? RACE_COLUMNS : TIMED_COLUMNS;
 
   return (
     <Box
@@ -68,16 +98,20 @@ export function LeaderboardBox() {
               DRIVER
             </ThemedText>
             <ThemedText type="data" style={[styles.head, styles.gapCol]}>
-              INT
+              {columns.heads[0]}
             </ThemedText>
             <ThemedText type="data" style={[styles.head, styles.gapCol]}>
-              LEADER
+              {columns.heads[1]}
             </ThemedText>
           </View>
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
             {standings.map((c) => {
               const isUser = c.id === selfId;
               const isLeader = c.rank === 1;
+              const [first, second] = c.unknown
+                ? [UNKNOWN_GAP_TEXT, UNKNOWN_GAP_TEXT]
+                : columns.values(c, isLeader);
+              const dim = c.unknown && styles.unknownText;
               return (
                 <Animated.View
                   key={c.id}
@@ -95,18 +129,24 @@ export function LeaderboardBox() {
                   <ThemedText
                     type="label"
                     numberOfLines={1}
-                    style={[styles.name, styles.nameCol, isUser && styles.userText]}
+                    style={[styles.name, styles.nameCol, isUser && styles.userText, dim]}
                   >
-                    {names.get(c.id) ?? `Driver ${c.id}`}
+                    {c.unknown ? UNKNOWN_DRIVER_NAME : (names.get(c.id) ?? `Driver ${c.id}`)}
                   </ThemedText>
-                  <ThemedText type="data" style={[styles.gap, styles.gapCol, isUser && styles.userText]}>
-                    {isLeader ? "—" : formatGap(c.toAhead)}
+                  <ThemedText type="data" style={[styles.gap, styles.gapCol, isUser && styles.userText, dim]}>
+                    {first}
                   </ThemedText>
                   <ThemedText
                     type="data"
-                    style={[styles.gap, styles.gapCol, isLeader && styles.leaderText, isUser && styles.userText]}
+                    style={[
+                      styles.gap,
+                      styles.gapCol,
+                      isLeader && mode === "race" && styles.leaderText,
+                      isUser && styles.userText,
+                      dim,
+                    ]}
                   >
-                    {isLeader ? "LEADER" : formatGap(c.toLeader)}
+                    {second}
                   </ThemedText>
                 </Animated.View>
               );
@@ -120,63 +160,49 @@ export function LeaderboardBox() {
 
 const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 0 },
-  mode: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: Colors.textDim,
-  },
-  empty: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.5,
-    color: Colors.textFaint,
-  },
+  mode: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
+  empty: { ...boxLabelStyle, color: Palette.outline },
   list: { flex: 1, minHeight: 0 },
-  listContent: { gap: 3 },
+  listContent: { gap: 4 },
   headRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
   },
-  head: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: HUE.position.label,
-  },
+  // Leaderboard headers read in amber.
+  head: { ...boxLabelStyle, color: HUE.position.label },
+  // Nested tiles: no border; our own row is tinted primary instead of outlined.
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderWidth: 1,
-    borderRadius: 5,
-    borderColor: "#182028",
-    backgroundColor: "#0A0C0F",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: Radius.base,
+    backgroundColor: Glass.tile.backgroundColor,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  rowUser: { borderColor: Colors.primary },
+  rowUser: { backgroundColor: alpha(Palette.primary, 0.16) },
   rowDisconnected: { opacity: DISCONNECTED_OPACITY },
-  userText: { color: Colors.primary },
+  unknownText: { opacity: UNKNOWN_TEXT_OPACITY },
+  userText: { color: Palette.primary },
   leaderText: { color: LEADER },
   posCol: { width: 18 },
   nameCol: { flex: 1, minWidth: 0 },
-  gapCol: { width: 66, textAlign: "right" },
+  gapCol: { width: 68, textAlign: "right" },
   pos: {
-    fontFamily: "IBMPlexMono-Regular",
+    fontFamily: Fonts.monoSemiBold,
+    fontVariant: ["tabular-nums"],
     fontSize: 12,
-    color: "#8A929C",
+    lineHeight: 18,
+    color: Palette.onSurfaceVariant,
   },
-  name: {
-    fontFamily: "SairaCondensed-SemiBold",
-    fontSize: 14,
-    color: "#C7CFD8",
-  },
+  name: { ...Type.labelLg, fontSize: 13, lineHeight: 18, color: Palette.onSurface },
   gap: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 11,
-    color: "#8A929C",
+    fontFamily: Fonts.monoMedium,
+    fontVariant: ["tabular-nums"],
+    fontSize: 12,
+    lineHeight: 18,
+    color: Palette.onSurfaceVariant,
   },
 });

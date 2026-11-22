@@ -9,15 +9,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-/** Status dot: 1.1s linear opacity pulse. */
+/** Status dot: a calm 1.6s eased breathing pulse (never fully fades). */
 export function PulseDot({ color, size = 8 }: { color: string; size?: number }) {
   const o = useSharedValue(1);
 
   useEffect(() => {
     o.value = withRepeat(
       withSequence(
-        withTiming(0.15, { duration: 550, easing: Easing.linear }),
-        withTiming(1, { duration: 550, easing: Easing.linear }),
+        withTiming(0.35, { duration: 800, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 800, easing: Easing.inOut(Easing.quad) }),
       ),
       -1,
       false,

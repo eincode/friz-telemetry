@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
 
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Radius } from "@/constants/theme";
 
 /** Bottom-anchored pedal bar — the vertical sibling of {@link InputBar}. */
 export function VerticalInputBar({
@@ -33,25 +33,14 @@ export function VerticalInputBar({
 
 const styles = StyleSheet.create({
   col: { flex: 1, minWidth: 0, alignItems: "center", gap: 5 },
-  value: {
-    fontFamily: "SairaCondensed-Bold",
-    fontSize: 20,
-    color: Colors.text,
-  },
   track: {
     flex: 1,
     minHeight: 0,
     alignSelf: "stretch",
     justifyContent: "flex-end",
-    backgroundColor: "#15181C",
-    borderWidth: 1,
-    borderColor: "#23272C",
+    borderRadius: Radius.base,
+    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.9),
     overflow: "hidden",
   },
-  fill: { width: "100%" },
-  label: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-  },
+  fill: { width: "100%", borderRadius: Radius.base },
 });

@@ -3,8 +3,9 @@ import { DriverSelection } from "@/components/pages/driver-selection/driver-sele
 import { EmptyDriver } from "@/components/pages/driver-selection/empty-driver";
 import { TitleRow } from "@/components/pages/driver-selection/title-row";
 import { Driver } from "@/components/ui/driver-card";
+import { ScreenBackground } from "@/components/ui/screen-background";
 import { TopBar } from "@/components/ui/top-bar";
-import { Colors } from "@/constants/theme";
+import { Palette, Space } from "@/constants/theme";
 import { useGetDrivers } from "@/hooks/api/useGetDrivers";
 import { useJoinSession } from "@/hooks/api/useJoinSession";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
@@ -26,8 +27,8 @@ export default function DriverSelectionScreen() {
   const connect = useConsoleConnectionStore((s) => s.connect);
   const router = useRouter();
   const pad: ViewStyle = {
-    paddingLeft: Math.max(30, insets.left),
-    paddingRight: Math.max(30, insets.right),
+    paddingLeft: Math.max(Space.pageMargin, insets.left),
+    paddingRight: Math.max(Space.pageMargin, insets.right),
   };
 
   const getDrivers = useGetDrivers();
@@ -97,6 +98,7 @@ export default function DriverSelectionScreen() {
 
   return (
     <View style={styles.root}>
+      <ScreenBackground />
       <TopBar style={pad} />
       <View style={[styles.body, pad]}>
         <TitleRow
@@ -126,6 +128,11 @@ export default function DriverSelectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Colors.background },
-  body: { flex: 1, paddingTop: 22, paddingBottom: 24, gap: 16 },
+  root: { flex: 1, backgroundColor: Palette.background },
+  body: {
+    flex: 1,
+    paddingTop: Space.md,
+    paddingBottom: Space.xl,
+    gap: Space.lg,
+  },
 });

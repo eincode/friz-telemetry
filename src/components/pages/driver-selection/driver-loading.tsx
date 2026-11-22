@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { SkeletonCard } from "@/components/ui/driver-card";
 import { Sweep } from "@/components/ui/sweep";
-import { Colors } from "@/constants/theme";
+import { alpha, Palette, Radius, Space } from "@/constants/theme";
 
 const COLUMNS = 4;
 
@@ -18,12 +18,18 @@ export function DriverLoading() {
         ))}
       </View>
       <View style={styles.scanRow}>
-        <ThemedText style={styles.microLabel}>SCANNING REGISTRY</ThemedText>
+        <ThemedText variant="bodyMd" style={styles.scanLabel}>
+          Scanning the driver registry…
+        </ThemedText>
         <View style={styles.scanTrack}>
           <Sweep
             width="38%"
             height="100%"
-            colors={[Colors.accent, Colors.accent]}
+            colors={[
+              "transparent",
+              alpha(Palette.primary, 0.7),
+              "transparent",
+            ]}
             active
           />
         </View>
@@ -33,19 +39,15 @@ export function DriverLoading() {
 }
 
 const styles = StyleSheet.create({
-  grid: { flex: 1, flexDirection: "row", gap: 14 },
+  grid: { flex: 1, flexDirection: "row", gap: Space.lg },
   gridCell: { flex: 1 },
-  microLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 10,
-    letterSpacing: 1.8,
-    color: Colors.textFaint,
-  },
-  scanRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  scanLabel: { color: Palette.onSurfaceVariant },
+  scanRow: { flexDirection: "row", alignItems: "center", gap: Space.lg },
   scanTrack: {
     flex: 1,
-    height: 2,
-    backgroundColor: "#141A20",
+    height: 4,
+    borderRadius: Radius.full,
+    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.8),
     overflow: "hidden",
   },
 });

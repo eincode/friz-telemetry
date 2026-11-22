@@ -1,20 +1,19 @@
 import { useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Box } from "@/components/pages/race-dashboard/box";
+import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { PEDAL_FILL } from "@/components/pages/race-dashboard/input-bar";
 import { InputTrace, PEDAL_TRACE } from "@/components/pages/race-dashboard/input-trace";
 import { VerticalInputBar } from "@/components/pages/race-dashboard/vertical-input-bar";
 import { ThemedText } from "@/components/themed-text";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { INPUT_TRACE_SAMPLES, inputHistory } from "@/utils/telemetry.ts/inputHistory";
 
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendDot, { backgroundColor: color }]} />
-      <ThemedText type="data" style={styles.legendLabel}>
-        {label}
-      </ThemedText>
+      <ThemedText style={styles.legendLabel}>{label}</ThemedText>
     </View>
   );
 }
@@ -46,18 +45,8 @@ export function InputPanel({
         <InputTrace history={history} capacity={INPUT_TRACE_SAMPLES} />
 
         <View style={styles.bars}>
-          <VerticalInputBar
-            hue="throttle"
-            label="THRTL"
-            value={throttle}
-            colors={["#57C489", "#1F7A4C"]}
-          />
-          <VerticalInputBar
-            hue="brake"
-            label="BRK"
-            value={brake}
-            colors={["#FF6E5E", "#C4241B"]}
-          />
+          <VerticalInputBar hue="throttle" label="THRTL" value={throttle} colors={PEDAL_FILL.throttle} />
+          <VerticalInputBar hue="brake" label="BRK" value={brake} colors={PEDAL_FILL.brake} />
         </View>
       </View>
     </Box>
@@ -65,16 +54,12 @@ export function InputPanel({
 }
 
 const styles = StyleSheet.create({
-  box: { height: 160 },
-  row: { flex: 1, minHeight: 0, flexDirection: "row", gap: 10 },
-  bars: { width: 104, flexDirection: "row", gap: 8 },
+  // Leaves the tyre and fuel cards below room for their tiles on the stage.
+  box: { height: 148 },
+  row: { flex: 1, minHeight: 0, flexDirection: "row", gap: 12 },
+  bars: { width: 96, flexDirection: "row", gap: 8 },
   legend: { flexDirection: "row", gap: 12 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 6, height: 6, borderRadius: 3 },
-  legendLabel: {
-    fontFamily: "IBMPlexMono-Regular",
-    fontSize: 9,
-    letterSpacing: 1.7,
-    color: Colors.textDim,
-  },
+  legendLabel: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
 });
