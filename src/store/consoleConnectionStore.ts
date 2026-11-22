@@ -9,6 +9,7 @@ import { TrackData } from "@/utils/telemetry.ts/trackMatch";
 import { EMPTY_TRACK_MAP, TrackMapRecorder, TrackMapSnapshot } from "@/utils/telemetry.ts/trackMap";
 import { GT7Connection, startGT7Discovery } from "@/utils/telemetry.ts/socket";
 import { GT7Telemetry } from "@/utils/telemetry.ts/types";
+import { useServerStore } from "@/store/serverStore";
 import { create } from "zustand";
 
 export type ConnectionStatus = "idle" | "connecting" | "connected" | "error";
@@ -120,6 +121,16 @@ const isMenuPacket = (t: GT7Telemetry) => t.lapCount === -1 && t.raceStartPositi
 /** True while GT7 reports the menu, so the session resets once on the way in. */
 let inMenu = false;
 
+/**
+ * In a server session the server names the track (overlay raceState), so the
+ * local matcher is skipped: no point matching, and its guesses could reset the
+ * session under a track the server already settled.
+ */
+const inServerSession = () => {
+  const { token, serverUrl } = useServerStore.getState();
+  return !!token && !!serverUrl;
+};
+
 /** Feeds one on-track packet through every session tracker. */
 function feedSession(data: GT7Telemetry) {
   const { getState: get, setState: set } = useConsoleConnectionStore;
@@ -127,7 +138,13 @@ function feedSession(data: GT7Telemetry) {
   // Either feed may reset the session; results from before that are stale.
   const session = get().sessionId;
   const map = trackMap.feed(data);
-  const found = trackDetector.feed(data);
+  const detect = !inServerSession();
+  // Joining a server session mid-drive: drop any local match made before it.
+  if (!detect && get().track) {
+    trackDetector.reset();
+    set({ track: null });
+  }
+  const found = detect ? trackDetector.feed(data) : undefined;
   const fresh = get().sessionId === session;
   publishLive({ telemetry: data, carHeading: heading.feed(data), lapDeltaMs: lapDelta.feed(data) });
   // Map and track changes are rare, so they go out right away.
@@ -137,7 +154,7 @@ function feedSession(data: GT7Telemetry) {
       ...(found !== undefined && { track: found }),
       // A snapshot is complete only once, when the lap closes: the full-lap
       // match confirms or corrects the mid-lap one.
-      ...(map?.complete && { track: trackDetector.confirm(map.points) }),
+      ...(detect && map?.complete && { track: trackDetector.confirm(map.points) }),
     });
   }
   // After the track is settled for this packet, so gates match the track shown.

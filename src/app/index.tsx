@@ -11,6 +11,7 @@ import { TopBar } from "@/components/ui/top-bar";
 import { WebBadge } from "@/components/web-badge";
 import { Colors } from "@/constants/theme";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
+import { useServerStore } from "@/store/serverStore";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ export default function HomeScreen() {
   const status = useConsoleConnectionStore((s) => s.status);
   const connect = useConsoleConnectionStore((s) => s.connect);
   const disconnect = useConsoleConnectionStore((s) => s.disconnect);
+  const clearSession = useServerStore((s) => s.clearSession);
   const pad: ViewStyle = {
     paddingLeft: Math.max(30, insets.left),
     paddingRight: Math.max(30, insets.right),
@@ -44,6 +46,10 @@ export default function HomeScreen() {
 
           <Action
             onStartTelemetry={() => {
+              // Offline mode: drop any server session left over from an
+              // earlier run, or the dashboard would see its token and go
+              // online again.
+              clearSession();
               if (status === "error") disconnect();
               connect();
             }}
