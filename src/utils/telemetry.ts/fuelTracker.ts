@@ -28,6 +28,8 @@ export interface FuelStats {
   perLap: number | null;
   /** Laps that average is taken over. */
   laps: number;
+  /** % burnt on the last completed lap, null until one is logged. */
+  lastLap: number | null;
 }
 
 export class FuelTracker {
@@ -116,6 +118,7 @@ export class FuelTracker {
       sampledAt: last.t,
       perLap: this.usage.length > 0 ? this.usage.reduce((sum, u) => sum + u, 0) / this.usage.length : null,
       laps: this.usage.length,
+      lastLap: this.usage.length > 0 ? this.usage[this.usage.length - 1] : null,
     };
   }
 }
