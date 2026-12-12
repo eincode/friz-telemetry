@@ -1,0 +1,48 @@
+Friz Telemetry turns your iPhone into a live race dashboard for Gran Turismo 7. Mount it on your rig or prop it beside the screen, and see everything a driver needs at a glance: gear, speed, RPM, lap times, fuel and tyres, updated in real time while you drive.
+
+CONNECTS IN SECONDS
+• Reads live telemetry straight from your PlayStation over your local network
+• Finds your console automatically, on home Wi-Fi or a personal hotspot
+• Nothing to install on the console, no cables
+
+NINE DASHBOARD LAYOUTS
+Pick the dash that suits your driving:
+• A clean frosted-glass dash with big, easy-to-read figures
+• Wheel-display grids inspired by real race-car steering wheels
+• Endurance, GT3 and club-racing style layouts on pure black
+
+EVERYTHING YOU NEED WHILE DRIVING
+• Gear, speed and an RPM bar that warns you in the shift window and past the redline
+• Current, last and best lap, live lap delta and predicted lap time
+• Sector times and race position
+• Tyre temperatures colour-coded cold, optimal and overheating
+• Suspension travel and wheel slip
+• Throttle, brake and steering inputs with live traces
+
+FUEL MANAGEMENT
+Swipe to the manager page to see fuel used per lap, laps remaining and time remaining, so you know exactly when to pit.
+
+TRACK MAP
+See your car move around a live map of the circuit, with sector splits and gaps.
+
+MULTI-DRIVER SESSIONS
+Racing with friends or running a league? Connect to a shared Friz server and:
+• Pick your driver and join the session
+• Follow the live leaderboard with gaps to the cars around you
+• Watch every driver on the track map
+• Use the proximity radar to see cars closing in or alongside
+
+DIRECTOR MODE
+Running a broadcast or stream? Join a server as a director to follow the full standings and control the game from your phone: switch between cockpit, hood, bumper, chase and replay cameras, and skip the replay back 5, 10 or 15 seconds.
+
+BUILT FOR THE COCKPIT
+• Landscape layout designed to be read at a glance at speed
+• Dark interface that is easy on the eyes in a dim sim room
+• Numbers never jump around, so your eyes always know where to look
+
+REQUIREMENTS
+• PlayStation 4 or PlayStation 5 with Gran Turismo 7
+• iPhone on the same network as your console
+• Multi-driver and director features need access to a Friz server
+
+Friz Telemetry is an independent app. It is not affiliated with, endorsed by or sponsored by Sony Interactive Entertainment or Polyphony Digital. "Gran Turismo" and "PlayStation" are trademarks of their respective owners.

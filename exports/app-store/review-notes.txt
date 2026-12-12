@@ -1,0 +1,5 @@
+Friz Telemetry is a companion dashboard for the PlayStation game Gran Turismo 7. It reads the telemetry the game broadcasts over the local network, so its live screens need a PlayStation 4 or 5 running Gran Turismo 7 on the same Wi-Fi as the iPhone. No account or sign-in is required.
+
+Without a console, the app opens to its start screen and the "Start telemetry" button waits for the console's data. A screen recording of the app in use with a console is available here: <ADD VIDEO LINK>
+
+The local network permission is used only to find the console and receive its telemetry. Multi-driver and director modes connect to a Friz server whose address the user types in; no server is operated by the developer for this purpose.

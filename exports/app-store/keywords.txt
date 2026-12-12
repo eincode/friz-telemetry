@@ -1,0 +1,1 @@
+telemetry,sim racing,dashboard,race dash,lap timer,lap delta,fuel,tyres,pit,leaderboard,radar,racing
