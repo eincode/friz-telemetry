@@ -14,6 +14,7 @@ import { LeaderboardBox } from "@/components/pages/race-dashboard/leaderboard-bo
 import { ManagerScreen } from "@/components/pages/race-dashboard/manager-screen";
 import { MapBox } from "@/components/pages/race-dashboard/map-box";
 import { ArrowDirection, NavArrows } from "@/components/pages/race-dashboard/nav-arrows";
+import { PitOverlay } from "@/components/pages/race-dashboard/pit-box";
 import { RadarBox } from "@/components/pages/race-dashboard/radar-box";
 import { SectorBox } from "@/components/pages/race-dashboard/sector-box";
 import { TimesBox } from "@/components/pages/race-dashboard/times-box";
@@ -388,6 +389,7 @@ export default function TelemetryDashboardScreen() {
               </Animated.View>
 
               {/* Over the pager, so it stays put while the views slide. */}
+              {shows(1) ? <PitOverlay style={{ right: pad.paddingRight as number }} /> : null}
               {shows(1) && directorMessage && !dismissed ? (
                 <LiveDirectorPopup message={directorMessage} onDismiss={dismiss} />
               ) : null}
