@@ -10,12 +10,12 @@ import { GT7Telemetry } from "./types";
 // always has the final say.
 //
 // Matching is costly (every candidate track is fitted against the trail), so
-// it stops once a track is held. Track changes go through GT7's menu, which
-// resets the session and with it this detector. As fallbacks it also detects:
-// - the car sitting far from the known track for a while (e.g. parked in a new
-//   track's pits before driving);
-// - after a full lap said "unknown", the rolling trail uniquely matching a
-//   known track.
+// it stops once a track is held, and for good once a full lap said "unknown":
+// the traced outline is then the map. Track changes go through GT7's menu,
+// which resets the session and with it this detector. As a fallback it also
+// detects the car sitting far from the known track for a while (e.g. parked in
+// a new track's pits before driving); off an unknown track, the map recorder
+// does the same against the traced outline.
 
 /** Spacing between trail samples, in metres. */
 const SAMPLE_SPACING_M = 5;
@@ -45,13 +45,11 @@ export class TrackDetector {
   private trail: number[] = [];
   private sinceLastMatch = 0;
   private track: TrackData | null = null;
-  /** Set once a full lap was matched; the match is no longer provisional. */
-  private confirmed = false;
   /**
-   * Provisional matches a full lap disagreed with: the layout being driven
-   * shares tarmac with them but is not them, so they are not a track change.
+   * Set once a full lap was matched; the match is no longer provisional, and
+   * if it found no known track, detection is done until the next reset.
    */
-  private rejected = new Set<TrackData>();
+  private confirmed = false;
   private offLayoutM = 0;
   private offMapSince: number | null = null;
   private packetTick = 0;
@@ -73,7 +71,6 @@ export class TrackDetector {
     this.sinceLastMatch = 0;
     this.track = null;
     this.confirmed = false;
-    this.rejected.clear();
     this.offLayoutM = 0;
     this.offMapSince = null;
   }
@@ -83,6 +80,8 @@ export class TrackDetector {
     const { x, z } = t.position;
     // All-zero position is what GT7 sends outside of a session.
     if (x === 0 && t.position.y === 0 && z === 0) return undefined;
+    // A full lap found no known track: stop detecting, the traced map stands.
+    if (this.confirmed && !this.track) return undefined;
 
     if (this.track && ++this.packetTick % OFF_MAP_CHECK_EVERY === 0 && this.isOffMap(x, z)) {
       log(`off ${this.track.id} for ${OFF_MAP_RESET_MS} ms: track changed`);
@@ -117,14 +116,7 @@ export class TrackDetector {
     if (++this.sinceLastMatch < MATCH_EVERY_SAMPLES) return undefined;
     this.sinceLastMatch = 0;
     const found = matchPartial(this.trail);
-    if (!found || this.rejected.has(found)) return undefined;
-
-    if (this.confirmed) {
-      // A full lap said "unknown", so a known track now means somewhere else.
-      log(`now on ${found.id} (was unknown): track changed`);
-      this.onTrackChange(found); // Resets this detector, then adopts `found`.
-      return undefined;
-    }
+    if (!found) return undefined;
     this.track = found;
     this.offLayoutM = 0;
     this.offMapSince = null;
@@ -148,11 +140,12 @@ export class TrackDetector {
     const lap = matchTrack(outline);
     if (this.track && this.track !== lap) {
       log(`full lap says ${lap?.id ?? "unknown"}, not ${this.track.id}`);
-      this.rejected.add(this.track);
     }
+    if (!lap) log("full lap matched no known track: detection stopped");
     this.track = lap;
     this.confirmed = true;
     this.offMapSince = null;
+    if (!lap) this.trail = [];
     return this.track;
   }
 
