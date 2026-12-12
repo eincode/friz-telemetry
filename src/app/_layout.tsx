@@ -18,7 +18,9 @@ import { useEffect } from "react";
 
 import { Palette } from "@/constants/theme";
 
-global.Buffer = global.Buffer || Buffer;
+// React Native has no Node Buffer global; some libraries expect one.
+const g = globalThis as typeof globalThis & { Buffer?: typeof Buffer };
+g.Buffer = g.Buffer || Buffer;
 
 SplashScreen.preventAutoHideAsync();
 
