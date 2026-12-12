@@ -44,3 +44,9 @@ example
 
 # native module build output
 modules/*/android/build/
+
+# GT7 heartbeat scanner output (scripts/scan-heartbeat.mjs)
+heartbeat-scan-*
+
+# zipped copy of exports/website
+exports/website/Archive.zip
