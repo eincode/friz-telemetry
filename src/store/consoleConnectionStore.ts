@@ -2,6 +2,7 @@ import { HeadingTracker } from "@/utils/telemetry.ts/heading";
 import { LapDeltaTracker } from "@/utils/telemetry.ts/lapDelta";
 import { FuelStats, FuelTracker } from "@/utils/telemetry.ts/fuelTracker";
 import { inputHistory } from "@/utils/telemetry.ts/inputHistory";
+import { PitTracker } from "@/utils/telemetry.ts/pitTracker";
 import { fuelPercent } from "@/utils/telemetry.ts/mapToTelemetry";
 import { EMPTY_SECTOR_TIMES, SectorTimer, SectorTimes } from "@/utils/telemetry.ts/sectorTimer";
 import { TrackDetector } from "@/utils/telemetry.ts/trackDetector";
@@ -44,6 +45,8 @@ interface ConsoleConnectionState {
    * right), positive turns towards +Z (screen down). See HeadingTracker.
    */
   carHeading: number;
+  /** True while the car is inferred to be in the pit (see PitTracker). */
+  inPit: boolean;
   connect: (initialIp?: string) => void;
   disconnect: () => void;
   /** Starts a fresh session: clears the track map, lap delta and per-session history. */
@@ -105,6 +108,13 @@ const lapDelta = new LapDeltaTracker();
 const heading = new HeadingTracker();
 const sectorTimer = new SectorTimer();
 const fuelTracker = new FuelTracker();
+const pitTracker = new PitTracker();
+
+/**
+ * Time in the pit, in ms: so far while in the pit, else the last stop's.
+ * Read on a timer by the PIT box, so the per-packet store stays untouched.
+ */
+export const getPitTimeMs = () => pitTracker.pitTimeMs(performance.now());
 // Session boundaries: primarily GT7's menu packets (see isMenuPacket). As a
 // fallback, a track change is also inferred from the car's path: a different
 // known track matching, or the car far from the known track / traced outline.
@@ -173,6 +183,8 @@ function feedSession(data: GT7Telemetry) {
   inputHistory.feed(Math.round(data.throttle), Math.round(data.brake), now);
   const fuelStats = fuelTracker.feed(fuelPercent(data), Math.max(0, data.lapCount), now);
   if (fuelStats) set({ fuelStats });
+  pitTracker.feed(data.speed, data.currentGear, data.lapCount, performance.now());
+  if (pitTracker.inPit !== get().inPit) set({ inPit: pitTracker.inPit });
 }
 
 export const useConsoleConnectionStore = create<ConsoleConnectionState>(
@@ -189,6 +201,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
     fuelStats: null,
     sessionId: 0,
     carHeading: 0,
+    inPit: false,
 
     connect: () => {
       if (conn) return;
@@ -256,6 +269,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
       sectorTimer.reset();
       fuelTracker.reset();
       inputHistory.reset();
+      pitTracker.reset();
       inMenu = false;
       set({
         status: "idle",
@@ -267,6 +281,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
         track: null,
         sectorTimes: EMPTY_SECTOR_TIMES,
         fuelStats: null,
+        inPit: false,
         sessionId: get().sessionId + 1,
         error: null,
       });
@@ -279,6 +294,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
       sectorTimer.reset();
       fuelTracker.reset();
       inputHistory.reset();
+      pitTracker.reset();
       // Don't let a queued pre-reset delta overwrite the cleared one.
       if (pendingLive && "lapDeltaMs" in pendingLive) {
         pendingLive.lapDeltaMs = null;
@@ -291,6 +307,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
         track: null,
         sectorTimes: EMPTY_SECTOR_TIMES,
         fuelStats: null,
+        inPit: false,
         sessionId: s.sessionId + 1,
       }));
     },
