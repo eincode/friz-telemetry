@@ -23,15 +23,17 @@ const DEFAULT_TELEMETRY: Telemetry = {
   lastLapMs: null,
   bestLapMs: null,
   lapDeltaMs: null,
+  lapDeltaRefMs: null,
   steeringWheelAngle: 0,
 };
 
 export function useTelemetryMapped(): Telemetry {
-  // Only these two fields: selecting the whole store would re-render on
+  // Only these fields: selecting the whole store would re-render on
   // every unrelated update too.
   const telemetry = useConsoleConnectionStore((s) => s.telemetry);
   const lapDeltaMs = useConsoleConnectionStore((s) => s.lapDeltaMs);
+  const lapDeltaRefMs = useConsoleConnectionStore((s) => s.lapDeltaRefMs);
 
   if (!telemetry) return DEFAULT_TELEMETRY;
-  return { ...mapToTelemetry(telemetry), lapDeltaMs };
+  return { ...mapToTelemetry(telemetry), lapDeltaMs, lapDeltaRefMs };
 }

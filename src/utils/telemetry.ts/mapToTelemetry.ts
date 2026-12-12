@@ -9,8 +9,8 @@ import { GT7Telemetry } from "./types";
  */
 export const fuelPercent = (t: GT7Telemetry) => (t.fuelCapacity > 0 ? (t.fuelLevel / t.fuelCapacity) * 100 : 0);
 
-/** lapDeltaMs is stateful (needs lap history), so it is filled in by the caller. */
-export function mapToTelemetry(t: GT7Telemetry): Omit<Telemetry, "lapDeltaMs"> {
+/** The lap delta fields are stateful (need lap history), so they are filled in by the caller. */
+export function mapToTelemetry(t: GT7Telemetry): Omit<Telemetry, "lapDeltaMs" | "lapDeltaRefMs"> {
   // GT7 speed field is m/s — convert to km/h to match typical dashboard units.
   const speedKmh = Math.round(t.speed * 3.6);
 

@@ -67,8 +67,10 @@ export interface Telemetry {
   currentLapMs: number;
   lastLapMs: number | null;
   bestLapMs: number | null;
-  /** Gap to the previous lap at the same track point; negative = faster. */
+  /** Gap to the session's best lap at the same track point; negative = faster. */
   lapDeltaMs: number | null;
+  /** Lap time of the best lap lapDeltaMs runs against; null until one is recorded. */
+  lapDeltaRefMs: number | null;
   steeringWheelAngle: number | null;
 }
 

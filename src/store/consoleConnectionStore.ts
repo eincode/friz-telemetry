@@ -19,8 +19,10 @@ interface ConsoleConnectionState {
   connectedIp: string | null;
   error: Error | null;
   telemetry: GT7Telemetry | null;
-  /** Live gap to the previous lap at the same track point; − is faster. */
+  /** Live gap to the session's best lap at the same track point; − is faster. */
   lapDeltaMs: number | null;
+  /** Lap time of the best lap lapDeltaMs runs against; null until one is recorded. */
+  lapDeltaRefMs: number | null;
   /** Track map traced from the car's path; complete after the first clean timed lap. */
   trackMap: TrackMapSnapshot;
   /**
@@ -58,7 +60,7 @@ const FIRST_PACKET_TIMEOUT_MS = 8000;
  * instead of once per packet, which would only push it further behind.
  * Packets are still processed (and forwarded) one by one.
  */
-type LiveFields = Partial<Pick<ConsoleConnectionState, "telemetry" | "carHeading" | "lapDeltaMs">>;
+type LiveFields = Partial<Pick<ConsoleConnectionState, "telemetry" | "carHeading" | "lapDeltaMs" | "lapDeltaRefMs">>;
 let pendingLive: LiveFields | null = null;
 let frameHandle: number | null = null;
 
@@ -146,7 +148,12 @@ function feedSession(data: GT7Telemetry) {
   }
   const found = detect ? trackDetector.feed(data) : undefined;
   const fresh = get().sessionId === session;
-  publishLive({ telemetry: data, carHeading: heading.feed(data), lapDeltaMs: lapDelta.feed(data) });
+  publishLive({
+    telemetry: data,
+    carHeading: heading.feed(data),
+    lapDeltaMs: lapDelta.feed(data),
+    lapDeltaRefMs: lapDelta.referenceLapMs,
+  });
   // Map and track changes are rare, so they go out right away.
   if (fresh && (map || found !== undefined)) {
     set({
@@ -175,6 +182,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
     error: null,
     telemetry: null,
     lapDeltaMs: null,
+    lapDeltaRefMs: null,
     trackMap: EMPTY_TRACK_MAP,
     track: null,
     sectorTimes: EMPTY_SECTOR_TIMES,
@@ -254,6 +262,7 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
         connectedIp: null,
         telemetry: null,
         lapDeltaMs: null,
+        lapDeltaRefMs: null,
         trackMap: EMPTY_TRACK_MAP,
         track: null,
         sectorTimes: EMPTY_SECTOR_TIMES,
@@ -271,9 +280,13 @@ export const useConsoleConnectionStore = create<ConsoleConnectionState>(
       fuelTracker.reset();
       inputHistory.reset();
       // Don't let a queued pre-reset delta overwrite the cleared one.
-      if (pendingLive && "lapDeltaMs" in pendingLive) pendingLive.lapDeltaMs = null;
+      if (pendingLive && "lapDeltaMs" in pendingLive) {
+        pendingLive.lapDeltaMs = null;
+        pendingLive.lapDeltaRefMs = null;
+      }
       set((s) => ({
         lapDeltaMs: null,
+        lapDeltaRefMs: null,
         trackMap: EMPTY_TRACK_MAP,
         track: null,
         sectorTimes: EMPTY_SECTOR_TIMES,

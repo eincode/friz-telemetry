@@ -1,9 +1,10 @@
 import { GT7Telemetry } from "./types";
 
-// Live delta vs the previous lap, via path projection: every lap is recorded
-// as a polyline of XZ world positions stamped with lap-elapsed time. While
-// driving, the car is projected onto the previous lap's polyline and the
-// reference time at that point is interpolated.
+// Live delta vs the session's best lap, via path projection: every lap is
+// recorded as a polyline of XZ world positions stamped with lap-elapsed time.
+// The fastest full lap recorded so far is kept as the reference; while
+// driving, the car is projected onto its polyline and the reference time at
+// that point is interpolated.
 
 /** GT7 sends at 60 Hz; used to derive elapsed time on packets without currentLap. */
 const PACKET_MS = 1000 / 60;
@@ -33,9 +34,11 @@ interface Trace {
   x: number[];
   z: number[];
   t: number[];
+  /** Lap time, set when the lap is finished. */
+  lapMs: number;
 }
 
-const emptyTrace = (): Trace => ({ x: [], z: [], t: [] });
+const emptyTrace = (): Trace => ({ x: [], z: [], t: [], lapMs: 0 });
 
 // TEMP diagnostics for on-track debugging; remove once the delta is verified.
 const DEBUG = __DEV__;
@@ -69,7 +72,12 @@ export class LapDeltaTracker {
     this.cursor = 0;
   }
 
-  /** Feed one packet; returns ms ahead (−) / behind (+) the previous lap, or null. */
+  /** Lap time of the reference (best) lap the delta runs against, or null before one. */
+  get referenceLapMs(): number | null {
+    return this.reference?.lapMs ?? null;
+  }
+
+  /** Feed one packet; returns ms ahead (−) / behind (+) the best lap, or null. */
   feed(t: GT7Telemetry): number | null {
     if (!loggedFirstPacket) {
       loggedFirstPacket = true;
@@ -149,7 +157,10 @@ export class LapDeltaTracker {
   }
 
   private finishLap(consecutive: boolean) {
-    if (this.currentIsFullLap && consecutive && this.current.t.length >= MIN_REF_SAMPLES) {
+    if (!this.currentIsFullLap || !consecutive || this.current.t.length < MIN_REF_SAMPLES) return;
+    // The last packet's elapsed time, within a packet of the game's lap time.
+    this.current.lapMs = this.elapsedMs;
+    if (!this.reference || this.current.lapMs < this.reference.lapMs) {
       this.reference = this.current;
     }
   }
