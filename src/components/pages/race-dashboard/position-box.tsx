@@ -9,7 +9,7 @@ export function PositionBox({
   totalPlayers: number;
 }) {
   return (
-    <Box hue="position" label="POSITION" style={{ flex: 1 }}>
+    <Box label="Position" style={{ flex: 1 }}>
       <BigValue value={String(currentPos)} of={String(totalPlayers)} />
     </Box>
   );

@@ -4,14 +4,14 @@ import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "./themed-text";
 
-import { alpha, Palette, Radius, Space } from "@/constants/theme";
+import { Glass, Palette, Radius, Space } from "@/constants/theme";
 
-/** Web-only footer: a quiet glass pill with the Expo SDK version and badge. */
+/** Web-only footer: a quiet glass chip with the Expo SDK version and badge. */
 export function WebBadge() {
   return (
     <View style={styles.container}>
       <View style={styles.pill}>
-        <ThemedText variant="monoSm" style={styles.versionText}>
+        <ThemedText variant="readoutSm" style={styles.versionText}>
           v{version}
         </ThemedText>
         <View style={styles.divider} />
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     paddingTop: Space.sm,
-    paddingBottom: Space.xl,
+    paddingBottom: Space.lg,
   },
   pill: {
     flexDirection: "row",
@@ -37,16 +37,16 @@ const styles = StyleSheet.create({
     gap: Space.md,
     paddingVertical: Space.sm,
     paddingHorizontal: Space.lg,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(Palette.surfaceContainer, 0.65),
+    borderRadius: Radius.base,
+    backgroundColor: Glass.card.backgroundColor,
     borderWidth: 1,
-    borderColor: alpha(Palette.outlineVariant, 0.35),
+    borderColor: Glass.card.borderColor,
   },
-  versionText: { color: Palette.onSurfaceVariant },
+  versionText: { color: Palette.onSurfaceMuted },
   divider: {
     width: StyleSheet.hairlineWidth,
     height: 14,
-    backgroundColor: alpha(Palette.outlineVariant, 0.6),
+    backgroundColor: Glass.divider,
   },
   badgeImage: {
     width: 98,

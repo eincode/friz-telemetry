@@ -1,6 +1,6 @@
-import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { Box, smallFigureStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { alpha, Palette } from "@/constants/theme";
+import { alpha, DataColor, Glass, Palette, Radius, TABULAR, Type } from "@/constants/theme";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
 import { useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
@@ -34,18 +34,25 @@ const RINGS = [1 / 3, 2 / 3];
 /** Shortest gap between two updates of the header readout, ms. */
 const STATUS_INTERVAL_MS = 100;
 
+/**
+ * Sector and car colours by proximity: neutral when clear, amber (caution)
+ * as a car closes in, red once it is alongside — critical, like an
+ * overheating tyre.
+ */
 const SECTOR_FILL: Record<RadarLevel, string> = {
-  clear: alpha(Palette.onSurfaceVariant, 0.05),
-  warn: alpha(Palette.warning, 0.3),
-  danger: alpha(Palette.error, 0.42),
+  clear: alpha(Palette.onSurfaceMuted, 0.05),
+  warn: alpha(DataColor.proximityWarn, 0.3),
+  danger: alpha(DataColor.proximityDanger, 0.42),
 };
 const CAR_FILL: Record<RadarLevel, string> = {
-  clear: Palette.onSurface,
-  warn: Palette.warning,
-  danger: Palette.error,
+  clear: DataColor.other,
+  warn: DataColor.proximityWarn,
+  danger: DataColor.proximityDanger,
 };
-const GRID = alpha(Palette.outlineVariant, 0.9);
-const RIM = Palette.outline;
+/** Solid hairlines (no dashes): sector dividers, range rings and the rim. */
+const GRID = alpha(Palette.onSurface, 0.1);
+const RING = Glass.divider;
+const RIM = Glass.card.borderColor;
 
 /**
  * Each sector's arc, in degrees clockwise from straight up (our nose). The
@@ -124,7 +131,7 @@ const RadarBackdrop = memo(function RadarBackdrop({ size, levels }: { size: numb
         return <Line key={`div-${s}`} x1={c} y1={c} x2={x} y2={y} stroke={GRID} strokeWidth={1} />;
       })}
       {RINGS.map((f) => (
-        <Circle key={f} cx={c} cy={c} r={r * f} stroke={GRID} strokeWidth={1} fill="none" strokeDasharray="3 4" />
+        <Circle key={f} cx={c} cy={c} r={r * f} stroke={RING} strokeWidth={1} fill="none" />
       ))}
       <Circle cx={c} cy={c} r={r} stroke={RIM} strokeWidth={1.5} fill="none" />
     </Svg>
@@ -166,14 +173,14 @@ export function RadarBox() {
   // React state: only what changes rarely. Positions never go through it.
   const [ids, setIds] = useState<number[]>([]);
   const [levels, setLevels] = useState<Levels>(CLEAR_LEVELS);
-  const [status, setStatus] = useState("WAITING");
+  const [status, setStatus] = useState("Waiting");
 
   const feed = useSharedValue<Feed>({ tracks: [], offset: null, selfId: null });
   const local = useSharedValue<LocalSelf | null>(null);
   const heading = useSharedValue(0);
   const drawn = useSharedValue<Record<number, Drawn>>({});
   const shownLevels = useSharedValue<Levels>(CLEAR_LEVELS);
-  const shownStatus = useSharedValue({ text: "WAITING", at: 0 });
+  const shownStatus = useSharedValue({ text: "Waiting", at: 0 });
 
   // Overlay frames → tracks, outside React.
   useEffect(() => {
@@ -284,7 +291,7 @@ export function RadarBox() {
       scheduleOnRN(setLevels, lv);
     }
 
-    const text = !haveSelf ? "WAITING" : nearest === Infinity ? "CLEAR" : `NEAREST ${nearest.toFixed(1)} M`;
+    const text = !haveSelf ? "Waiting" : nearest === Infinity ? "Clear" : `Nearest ${nearest.toFixed(1)} m`;
     const st = shownStatus.value;
     if (text !== st.text && now - st.at >= STATUS_INTERVAL_MS) {
       shownStatus.value = { text, at: now };
@@ -294,7 +301,7 @@ export function RadarBox() {
 
   const worst = Object.values(levels).reduce(worseLevel, "clear");
   const header = (
-    <ThemedText style={[styles.status, { color: worst === "clear" ? Palette.onSurfaceVariant : CAR_FILL[worst] }]}>
+    <ThemedText variant="labelMd" style={[styles.status, worst !== "clear" && { color: CAR_FILL[worst] }]}>
       {status}
     </ThemedText>
   );
@@ -304,7 +311,7 @@ export function RadarBox() {
   const self = carSize(pxPerM);
 
   return (
-    <Box hue="steering" label="RADAR" right={header} style={styles.box}>
+    <Box label="Radar" right={header} style={styles.box}>
       <View style={styles.canvas} onLayout={onLayout}>
         {size > 0 ? (
           <View style={{ width: size, height: size }}>
@@ -321,9 +328,7 @@ export function RadarBox() {
                 ]}
               />
             </View>
-            <ThemedText style={styles.range}>
-              {RADAR_RANGE_M} M
-            </ThemedText>
+            <ThemedText style={styles.range}>{RADAR_RANGE_M} m</ThemedText>
           </View>
         ) : null}
       </View>
@@ -335,16 +340,17 @@ const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 0 },
   canvas: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
   clip: { overflow: "hidden" },
-  car: { position: "absolute", left: 0, top: 0, borderRadius: 4 },
-  carSelf: { backgroundColor: Palette.primary, borderWidth: 1, borderColor: Palette.onSurface },
-  status: boxLabelStyle,
+  car: { position: "absolute", left: 0, top: 0, borderRadius: Radius.sm },
+  carSelf: { backgroundColor: DataColor.self, borderWidth: 1, borderColor: Palette.onSurface },
+  // Fixed width, right-aligned: "Nearest 9.8 m" → "Nearest 12.4 m" never
+  // nudges the caption.
+  status: { ...smallFigureStyle, color: Palette.onSurfaceMuted, minWidth: 104, textAlign: "right" },
   range: {
-    ...boxLabelStyle,
+    ...Type.labelSm,
+    fontVariant: TABULAR,
     position: "absolute",
     right: 0,
     bottom: 0,
-    fontSize: 10,
-    lineHeight: 14,
-    color: Palette.outline,
+    color: Palette.onSurfaceDim,
   },
 });

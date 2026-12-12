@@ -1,10 +1,10 @@
 import { StyleSheet, View } from "react-native";
 
 import type { TyreCorner } from "@/app/RaceDashboard";
-import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { Box } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
 import { GlassTile } from "@/components/ui/glass-card";
-import { BANDS, Fonts, Palette, tyreBand } from "@/constants/theme";
+import { BANDS, Palette, Space, tyreBand } from "@/constants/theme";
 
 /** Laid out as the car sees it — front row above rear row. */
 const ROWS: TyreCorner[][] = [
@@ -23,7 +23,10 @@ export function TyreBox({
   frTemp: number;
   rrTemp: number;
   rlTemp: number;
-  /** Stretch to the height of the parent instead of hugging the 2×2 grid. */
+  /**
+   * Stretch to the height of the parent instead of hugging the 2×2 grid, with
+   * larger readouts and a card title (manager page).
+   */
   fill?: boolean;
 }) {
   const temps: Record<TyreCorner, number> = {
@@ -36,10 +39,14 @@ export function TyreBox({
 
   return (
     <Box
-      hue="tyres"
-      label="TYRE TEMP °C"
+      label="Tyre temp °C"
+      heading={fill}
       style={fill ? styles.boxFill : undefined}
-      right={<ThemedText style={[styles.bandName, { color: BANDS[hottest].label }]}>{hottest}</ThemedText>}
+      right={
+        <ThemedText variant="labelMd" style={{ color: BANDS[hottest].label }}>
+          {hottest}
+        </ThemedText>
+      }
     >
       <View style={[styles.tyreGrid, fill && styles.tyreGridFill]}>
         {ROWS.map((row) => (
@@ -48,14 +55,20 @@ export function TyreBox({
               const temp = temps[c];
               const b = BANDS[tyreBand(temp)];
               return (
-                // Tinted tile per band; no border, per the nested-tile recipe.
+                // Borderless tonal tile tinted by band — no nested bordered box.
                 <GlassTile
                   key={c}
                   padding={0}
                   style={[styles.tyreCell, fill && styles.tyreCellFill, { backgroundColor: b.bg }]}
+                  accessible
+                  accessibilityLabel={`${c} ${Math.round(temp)} degrees`}
                 >
-                  <ThemedText style={[styles.tyreLabel, { color: b.label }]}>{c}</ThemedText>
-                  <ThemedText style={[styles.tyreTemp, fill && styles.tyreTempFill]}>{Math.round(temp)}°</ThemedText>
+                  <ThemedText variant="labelMd" style={{ color: b.label }}>
+                    {c}
+                  </ThemedText>
+                  <ThemedText variant={fill ? "readoutLg" : "readoutMd"} style={styles.tyreTemp}>
+                    {Math.round(temp)}°
+                  </ThemedText>
                 </GlassTile>
               );
             })}
@@ -68,10 +81,9 @@ export function TyreBox({
 
 const styles = StyleSheet.create({
   boxFill: { flex: 1, minHeight: 0 },
-  bandName: boxLabelStyle,
-  tyreGrid: { gap: 8 },
+  tyreGrid: { gap: Space.sm },
   tyreGridFill: { flex: 1, minHeight: 0 },
-  tyreRow: { flexDirection: "row", gap: 8 },
+  tyreRow: { flexDirection: "row", gap: Space.sm },
   tyreRowFill: { flex: 1, minHeight: 0 },
   // Compact: corner and temperature on one line, so the 2×2 grid fits the
   // dashboard's left column.
@@ -81,7 +93,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 10,
+    paddingHorizontal: Space.md - 2,
     paddingVertical: 6,
   },
   // Filled (manager page): corner over a larger temperature.
@@ -89,16 +101,8 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "flex-start",
     justifyContent: "center",
-    gap: 2,
-    paddingVertical: 8,
+    // Corner label + 36px readout = 52px; the manager page gives each row ~63.
+    paddingVertical: Space.xs,
   },
-  tyreLabel: boxLabelStyle,
-  tyreTemp: {
-    fontFamily: Fonts.monoSemiBold,
-    fontVariant: ["tabular-nums"],
-    fontSize: 22,
-    lineHeight: 26,
-    color: Palette.onSurface,
-  },
-  tyreTempFill: { fontSize: 30, lineHeight: 34 },
+  tyreTemp: { color: Palette.onSurface },
 });

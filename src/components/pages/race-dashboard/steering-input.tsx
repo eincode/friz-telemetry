@@ -1,7 +1,7 @@
-import { boxLabelStyle, BOX_PADDING } from "@/components/pages/race-dashboard/box";
+import { BOX_PADDING, captionStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
 import { GlassCard } from "@/components/ui/glass-card";
-import { alpha, HUE, Palette, Radius } from "@/constants/theme";
+import { DataColor, Palette, Radius, Space } from "@/constants/theme";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -11,8 +11,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-/** Wheel ink: soft on-surface, with the 12 o'clock mark in primary cyan. */
-const WHEEL = alpha(Palette.onSurface, 0.85);
+/** Wheel ink: the neutral steering series, with the 12 o'clock mark in white. */
+const WHEEL = DataColor.steering;
+const MARK = Palette.onSurface;
 
 export function SteeringPanel({ angle }: { angle: number }) {
   const rot = useSharedValue(angle);
@@ -24,9 +25,11 @@ export function SteeringPanel({ angle }: { angle: number }) {
   }));
 
   return (
-    <GlassCard padding={BOX_PADDING} style={styles.steerBox}>
+    <GlassCard padding={BOX_PADDING} style={styles.steerBox} accessible accessibilityLabel="Steering">
       <View style={styles.inputHead}>
-        <ThemedText style={[styles.boxLabel, { color: HUE.steering.label }]}>STEERING</ThemedText>
+        <ThemedText variant="labelMd" style={captionStyle}>
+          Steering
+        </ThemedText>
       </View>
       <View style={styles.steerStage}>
         <View style={styles.steerCentreTick} />
@@ -49,8 +52,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  boxLabel: boxLabelStyle,
-  steerBox: { flex: 1, minHeight: 0, gap: 6 },
+  steerBox: { flex: 1, minHeight: 0, gap: Space.sm },
   steerStage: {
     flex: 1,
     minHeight: 0,
@@ -63,7 +65,7 @@ const styles = StyleSheet.create({
     width: 3,
     height: 8,
     borderRadius: Radius.full,
-    backgroundColor: alpha(Palette.onSurfaceVariant, 0.7),
+    backgroundColor: Palette.onSurfaceDim,
   },
   wheel: { width: 74, height: 74 },
   wheelRim: {
@@ -101,7 +103,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: Palette.surfaceContainerHighest,
+    backgroundColor: Palette.surfaceElevated,
     borderWidth: 3,
     borderColor: WHEEL,
   },
@@ -112,6 +114,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 5,
     borderRadius: Radius.full,
-    backgroundColor: Palette.primary,
+    backgroundColor: MARK,
   },
 });

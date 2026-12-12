@@ -2,67 +2,62 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { ThemedText } from "@/components/themed-text";
-import { GlassCard, GlassTile } from "@/components/ui/glass-card";
+import { GlassCard } from "@/components/ui/glass-card";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { Palette, Space } from "@/constants/theme";
 
 const noop = () => {};
 
+/**
+ * Empty registry: one glass card, one placeholder glyph, one primary action.
+ */
 export function EmptyDriver({ onUseLocal }: { onUseLocal?: () => void }) {
   return (
-    <View style={styles.emptyWrap}>
-      <GlassCard radius="xl" padding={Space.section} style={styles.emptyBox}>
-        <GlassTile padding={0} style={styles.glyph}>
-          <Svg width={26} height={26} viewBox="0 0 24 24">
-            <Circle
-              cx={12}
-              cy={8.5}
-              r={3.5}
-              stroke={Palette.onSurfaceVariant}
-              strokeWidth={1.6}
-              fill="none"
-            />
-            <Path
-              d="M5 19.5c1.2-3.2 3.9-5 7-5s5.8 1.8 7 5"
-              stroke={Palette.onSurfaceVariant}
-              strokeWidth={1.6}
-              strokeLinecap="round"
-              fill="none"
-            />
-          </Svg>
-        </GlassTile>
+    <View style={styles.wrap}>
+      <GlassCard padding={Space.xl} style={styles.card}>
+        <Svg width={32} height={32} viewBox="0 0 24 24">
+          <Circle
+            cx={12}
+            cy={8.5}
+            r={3.5}
+            stroke={Palette.onSurfaceDim}
+            strokeWidth={1.5}
+            fill="none"
+          />
+          <Path
+            d="M5 19.5c1.2-3.2 3.9-5 7-5s5.8 1.8 7 5"
+            stroke={Palette.onSurfaceDim}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            fill="none"
+          />
+        </Svg>
 
         <View style={styles.copy}>
-          <ThemedText variant="titleLg" style={styles.emptyTitle}>
+          <ThemedText variant="headlineMd" style={styles.title}>
             No drivers registered
           </ThemedText>
-          <ThemedText variant="bodyMd" style={styles.emptyText}>
+          <ThemedText variant="bodySm" style={styles.text}>
             The server is reachable but has no drivers in its registry. Start a
-            session on the console, or continue with the Local Feed.
+            session on the console, or continue with the local feed.
           </ThemedText>
         </View>
 
-        <PrimaryButton text="Use Local Feed" onPress={onUseLocal ?? noop} />
+        <PrimaryButton text="Use local feed" onPress={onUseLocal ?? noop} />
       </GlassCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyBox: {
+  wrap: { flex: 1, alignItems: "center", justifyContent: "center" },
+  card: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Space.section,
+    gap: Space.xl,
     maxWidth: 680,
   },
-  glyph: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: { gap: Space.sm, flexShrink: 1 },
-  emptyTitle: { color: Palette.onSurface },
-  emptyText: { color: Palette.onSurfaceVariant, maxWidth: 340 },
+  copy: { gap: Space.xs, flexShrink: 1 },
+  title: { color: Palette.onSurface },
+  text: { color: Palette.onSurfaceMuted, maxWidth: 340 },
 });

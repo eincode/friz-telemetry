@@ -2,14 +2,14 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { ThemedText } from "@/components/themed-text";
-import { GlassCard } from "@/components/ui/glass-card";
+import { Divider, GlassCard } from "@/components/ui/glass-card";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { SecondaryButton } from "@/components/ui/secondary-button";
-import { alpha, Palette, Space } from "@/constants/theme";
+import { Palette, Space } from "@/constants/theme";
 
 function ArrowIcon() {
   return (
-    <Svg width={20} height={20} viewBox="0 0 20 20">
+    <Svg width={18} height={18} viewBox="0 0 20 20">
       <Path
         d="M4 10h11M10.5 5l5 5-5 5"
         fill="none"
@@ -22,6 +22,11 @@ function ArrowIcon() {
   );
 }
 
+/**
+ * Session entry card: one solid primary action (the local feed) and one
+ * outlined secondary (a shared server), separated by a hairline "or" rule —
+ * a single glass surface, no nested boxes.
+ */
 export function Action({
   onStartTelemetry,
   onServerConnect,
@@ -31,18 +36,23 @@ export function Action({
 }) {
   return (
     <View style={styles.actionCol}>
-      <GlassCard radius="xl" style={styles.card}>
+      <GlassCard padding={Space.xl} style={styles.card}>
         <View style={styles.header}>
-          <ThemedText variant="titleLg" style={styles.title}>
+          <ThemedText
+            variant="headlineMd"
+            style={styles.title}
+            accessibilityRole="header"
+          >
             Start a session
           </ThemedText>
-          <ThemedText variant="bodyMd" style={styles.body}>
+          <ThemedText variant="bodySm" style={styles.body}>
             Read your console directly, or join a shared server.
           </ThemedText>
         </View>
 
         <PrimaryButton
           text="Start telemetry"
+          accessibilityLabel="Start telemetry from the local feed"
           onPress={() => {
             onStartTelemetry();
           }}
@@ -50,17 +60,22 @@ export function Action({
           <ArrowIcon />
         </PrimaryButton>
 
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <ThemedText variant="labelSm" style={styles.dividerLabel}>
-            OPTIONAL
+        <View
+          style={styles.orRow}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Divider style={styles.orLine} />
+          <ThemedText variant="labelMd" style={styles.orLabel}>
+            or
           </ThemedText>
-          <View style={styles.dividerLine} />
+          <Divider style={styles.orLine} />
         </View>
 
         <SecondaryButton
           text="Connect to server"
           subtitle="Multi-driver"
+          accessibilityLabel="Connect to server, multi-driver"
           onPress={onServerConnect}
         />
       </GlassCard>
@@ -73,17 +88,13 @@ const styles = StyleSheet.create({
     flex: 0.9,
     justifyContent: "center",
     alignItems: "flex-end",
-    paddingLeft: Space.section,
+    paddingLeft: Space.xl,
   },
-  card: { width: "100%", maxWidth: 400, gap: Space.md },
-  header: { gap: Space.xs, marginBottom: Space.xs },
+  card: { width: "100%", maxWidth: 380, gap: Space.lg },
+  header: { gap: Space.xs },
   title: { color: Palette.onSurface },
-  body: { color: Palette.onSurfaceVariant },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: Space.md },
-  dividerLine: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: alpha(Palette.outlineVariant, 0.6),
-  },
-  dividerLabel: { color: Palette.outline },
+  body: { color: Palette.onSurfaceMuted },
+  orRow: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  orLine: { flex: 1 },
+  orLabel: { color: Palette.onSurfaceDim },
 });

@@ -1,6 +1,7 @@
 import { FormColumn } from "@/components/pages/server-connect/FormColumn";
 import { TitleColumn } from "@/components/pages/server-connect/TitleColumn";
 import { ScreenBackground } from "@/components/ui/screen-background";
+import type { StatusKind } from "@/components/ui/status-indicator";
 import { TopBar } from "@/components/ui/top-bar";
 import { Palette, Space } from "@/constants/theme";
 import { useGetSession } from "@/hooks/api/useGetSession";
@@ -12,11 +13,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export type ServerState = "idle" | "connecting" | "error" | "success";
 
-const STATUS: Record<ServerState, { text: string; color: string }> = {
-  idle: { text: "Standby", color: Palette.onSurfaceVariant },
-  connecting: { text: "Handshaking", color: Palette.primary },
-  error: { text: "Unreachable", color: Palette.error },
-  success: { text: "Connected", color: Palette.secondary },
+/**
+ * One colour, one meaning: idle is grey with a hollow dot (never red),
+ * connecting is amber, a failed attempt is red, connected is green.
+ */
+const STATUS: Record<ServerState, { text: string; kind: StatusKind }> = {
+  idle: { text: "OFFLINE", kind: "offline" },
+  connecting: { text: "CONNECTING", kind: "waiting" },
+  error: { text: "UNREACHABLE", kind: "error" },
+  success: { text: "ONLINE", kind: "online" },
 };
 
 export default function ServerConnectPage() {
@@ -25,8 +30,8 @@ export default function ServerConnectPage() {
   const [asDirector, setAsDirector] = useState(false);
   const insets = useSafeAreaInsets();
   const pad: ViewStyle = {
-    paddingLeft: Math.max(Space.pageMargin, insets.left),
-    paddingRight: Math.max(Space.pageMargin, insets.right),
+    paddingLeft: Math.max(Space.page, insets.left),
+    paddingRight: Math.max(Space.page, insets.right),
   };
 
   const { isPending, isError, mutate, error, data } = useGetSession();
@@ -62,7 +67,7 @@ export default function ServerConnectPage() {
         style={[
           styles.body,
           pad,
-          { paddingBottom: Math.max(Space.lg, insets.bottom) },
+          { paddingBottom: Math.max(Space.xl, insets.bottom) },
         ]}
       >
         <TitleColumn onBack={router.back} status={status} />
@@ -82,7 +87,12 @@ export default function ServerConnectPage() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Palette.background },
+  root: { flex: 1, backgroundColor: Palette.surface },
 
-  body: { flex: 1, flexDirection: "row", gap: Space.section },
+  body: {
+    flex: 1,
+    flexDirection: "row",
+    gap: Space.xxl,
+    paddingTop: Space.xl,
+  },
 });

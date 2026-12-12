@@ -10,14 +10,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { boxLabelStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
 import { GlassCard } from "@/components/ui/glass-card";
-import { alpha, DIRECTOR_STYLE, DirectorKind, Motion, Palette, Radius, Type } from "@/constants/theme";
+import { alpha, DIRECTOR_STYLE, DirectorKind, Glass, Motion, Palette, Radius, Space, TABULAR } from "@/constants/theme";
 
-/** DESIGN.md surface motion: decelerate in, accelerate out. */
-const ENTER = FadeIn.duration(Motion.surfaceEnter.duration).easing(Easing.bezier(...Motion.surfaceEnter.bezier));
-const EXIT = FadeOut.duration(Motion.surfaceExit.duration).easing(Easing.bezier(...Motion.surfaceExit.bezier));
+/** DESIGN.md modal motion: decelerate in (200ms), accelerate out (160ms). */
+const ENTER = FadeIn.duration(Motion.modalEnter.duration).easing(Easing.bezier(...Motion.modalEnter.bezier));
+const EXIT = FadeOut.duration(Motion.modalExit.duration).easing(Easing.bezier(...Motion.modalExit.bezier));
 
 export interface DirectorMessage {
   kind: DirectorKind;
@@ -56,37 +55,52 @@ export const DirectorPopup = memo(function DirectorPopup({
       cancelAnimation(w);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [message, duration]);
+  }, [message, duration, onDismiss, w]);
 
   const drain = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
 
   return (
     <Animated.View entering={ENTER} exiting={EXIT} style={styles.overlay}>
-      <Pressable onPress={onDismiss} accessibilityRole="button" style={styles.press}>
+      <Pressable
+        onPress={onDismiss}
+        accessibilityRole="button"
+        accessibilityLabel={`Race director ${directorStyle.code}: ${message.title}. ${message.body}. Tap to dismiss`}
+        style={styles.press}
+      >
         <View style={styles.scrim} />
-        <GlassCard radius="xl" elevated style={[styles.popup, { borderColor: directorStyle.border }]}>
+        <GlassCard elevated style={[styles.popup, { borderColor: directorStyle.border }]}>
           <View style={styles.popupMetaRow}>
             <View style={styles.kickerRow}>
-              <View style={[styles.badge, { backgroundColor: alpha(directorStyle.color, 0.16) }]}>
-                <ThemedText style={[styles.badgeCode, { color: directorStyle.color }]}>{directorStyle.code}</ThemedText>
+              <View style={[styles.codeTag, { backgroundColor: alpha(directorStyle.color, 0.16) }]}>
+                <ThemedText variant="labelMd" style={{ color: directorStyle.color }}>
+                  {directorStyle.code}
+                </ThemedText>
               </View>
-              <ThemedText style={styles.popupKicker}>RACE DIRECTOR</ThemedText>
+              <ThemedText variant="labelMd" style={styles.popupKicker}>
+                Race director
+              </ThemedText>
             </View>
-            <ThemedText style={styles.popupMeta}>
-              LAP {lap} · {elapsed} ELAPSED
+            <ThemedText variant="labelMd" style={styles.popupMeta}>
+              Lap {lap} · {elapsed} elapsed
             </ThemedText>
           </View>
 
           <View style={styles.popupContent}>
-            <ThemedText style={[styles.popupTitle, { color: directorStyle.color }]}>{message.title}</ThemedText>
-            <ThemedText style={styles.popupText}>{message.body}</ThemedText>
+            <ThemedText variant="headlineMd" accessibilityRole="header" style={styles.popupTitle}>
+              {message.title}
+            </ThemedText>
+            <ThemedText variant="bodyMd" style={styles.popupText}>
+              {message.body}
+            </ThemedText>
           </View>
 
           <View style={styles.popupFoot}>
             <View style={styles.drainTrack}>
               <Animated.View style={[styles.drainFill, { backgroundColor: directorStyle.color }, drain]} />
             </View>
-            <ThemedText style={styles.dismissHint}>Tap anywhere to dismiss</ThemedText>
+            <ThemedText variant="labelMd" style={styles.dismissHint}>
+              Tap anywhere to dismiss
+            </ThemedText>
           </View>
         </GlassCard>
       </Pressable>
@@ -107,46 +121,46 @@ const styles = StyleSheet.create({
   },
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: alpha(Palette.background, 0.66),
+    backgroundColor: Glass.backdrop,
   },
-  // Opaque elevated surface: the sheet sits on a scrim anyway, and a solid
+  // Opaque elevated surface: the sheet sits on a backdrop anyway, and a solid
   // fill lets iOS draw the ambient shadow from a cheap rounded-rect path.
   popup: {
     width: 566,
     maxWidth: "92%",
-    gap: 12,
-    backgroundColor: Palette.surfaceContainerHigh,
+    gap: Space.md,
+    backgroundColor: Palette.surfaceElevated,
   },
   popupMetaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: Space.md,
   },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  badge: {
-    borderRadius: Radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: Space.sm },
+  // A short uppercase code as a tonal tag, 6px like every rectangle.
+  codeTag: {
+    borderRadius: Radius.base,
+    paddingHorizontal: Space.sm,
+    paddingVertical: 2,
   },
-  badgeCode: boxLabelStyle,
-  popupKicker: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
-  popupMeta: { ...Type.monoSm, color: Palette.outline },
-  popupContent: { gap: 4 },
-  popupTitle: Type.headlineMd,
-  popupText: { ...Type.bodyMd, color: alpha(Palette.onSurface, 0.85) },
+  popupKicker: { color: Palette.onSurfaceMuted },
+  popupMeta: { color: Palette.onSurfaceDim, fontVariant: TABULAR },
+  popupContent: { gap: Space.xs },
+  popupTitle: { color: Palette.onSurface },
+  popupText: { color: Palette.onSurfaceMuted },
   popupFoot: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: Space.md,
   },
   drainTrack: {
     flex: 1,
     height: 4,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(Palette.outlineVariant, 0.6),
+    borderRadius: Radius.sm,
+    backgroundColor: alpha(Palette.onSurface, 0.08),
     overflow: "hidden",
   },
-  drainFill: { height: "100%", borderRadius: Radius.full },
-  dismissHint: { ...Type.bodyMd, fontSize: 12, lineHeight: 16, color: Palette.outline },
+  drainFill: { height: "100%", borderRadius: Radius.sm },
+  dismissHint: { color: Palette.onSurfaceDim },
 });

@@ -10,14 +10,14 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Colors } from "@/constants/theme";
+import { Glass } from "@/constants/theme";
 
-/** Left-to-right HUD scan pass. Linear, looping — no easing curve, no bounce. */
+/** Calm left-to-right skeleton shimmer. Linear, looping — no bounce. */
 export function Sweep({
   active,
   width = "34%",
   height,
-  colors = ["transparent", Colors.accentSoft, "transparent"],
+  colors = ["transparent", Glass.pressed, "transparent"],
 }: {
   active: boolean;
   width?: DimensionValue;

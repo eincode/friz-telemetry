@@ -1,7 +1,7 @@
-import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { Box, captionStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { PulseDot } from "@/components/ui/pulse-dot";
-import { alpha, Fonts, Glass, HUE, Palette, Radius, Type } from "@/constants/theme";
+import { StatusIndicator, type StatusKind } from "@/components/ui/status-indicator";
+import { alpha, DataColor, Fonts, Glass, Palette, Radius, Space, TABULAR } from "@/constants/theme";
 import { useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
 import { useTelemetryServerStore } from "@/store/telemetryServerStore";
@@ -21,14 +21,19 @@ const SESSION_PADDING = 28;
  * tiny; without a cap the first few metres would fill the whole box.
  */
 const MAX_SCALE = 1;
-/** Traced outline: a dark casing under a lighter slate surface. */
-const TRACK_EDGE = Palette.surfaceContainerHighest;
-const TRACK_SURFACE = Palette.outline;
-/** Known-track rendering: road fill, kerb lines, start/finish and sector marks. */
-const ROAD_FILL = Palette.outlineVariant;
-const ROAD_EDGE = Palette.outline;
-const START_FINISH = Palette.onSurface;
-const SECTOR_MARK = Palette.warning;
+/** Traced outline, once the lap closes: a solid white line. */
+const TRACK_SURFACE = Palette.onSurface;
+/** Trace still being recorded: a faint indigo line. */
+const TRACK_MAPPING = Palette.primaryText;
+/**
+ * Known-track rendering: the road is solid white edge to edge, with dark
+ * start/finish and sector marks across it. All neutral — colour on the map
+ * is kept for the cars. The road is opaque, since its quads overlap and a
+ * translucent fill would show seams.
+ */
+const ROAD_FILL = Palette.onSurface;
+const START_FINISH = Palette.surface;
+const SECTOR_MARK = Palette.outlineStrong;
 /** Narrowest the road is drawn, in px, so it stays visible on big tracks. */
 const MIN_ROAD_PX = 3;
 /** Start/finish and sector marks stick out this far past each edge, in px. */
@@ -41,15 +46,15 @@ const CAR_ARROW = "M10 0 L-6 -7 L-2.5 0 L-6 7 Z";
 /**
  * Driver markers, after gt7-race-overlay's STTrackMap: each other car is a
  * dot with a leader line out to a tag showing its place and a short name.
- * Our own car keeps its arrow and gets a tag in the primary colour.
+ * Our own car keeps its arrow and gets a tag in indigo; everyone else is
+ * neutral grey (DESIGN.md → Telemetry data colours).
  */
-const SELF_COLOR = Palette.primary;
-const LEADER_COLOR = Palette.warning;
-const OPPONENT_COLOR = Palette.onSurface;
-const TAG_BG = alpha(Palette.surfaceContainerHighest, 0.94);
+const SELF_COLOR = DataColor.self;
+const OPPONENT_COLOR = DataColor.other;
+const TAG_BG = alpha(Palette.surfaceElevated, 0.94);
 const TAG_INK = Palette.onSurface;
-const TAG_INK_DIM = Palette.onSurfaceVariant;
-const LEADER_LINE = alpha(Palette.onSurfaceVariant, 0.6);
+const TAG_INK_DIM = Palette.onSurfaceMuted;
+const LEADER_LINE = alpha(Palette.onSurfaceMuted, 0.6);
 /** Dark ring around each car dot, so it reads on the road. */
 const DOT_RING = Palette.surface;
 /** Dimming for a driver whose telemetry link is down. */
@@ -63,8 +68,12 @@ const TAG_PAD_X = 4;
 const TAG_GAP = 4;
 const TAG_RANK_SIZE = 8;
 const TAG_NAME_SIZE = 9;
-/** Glyph advance of Red Hat Mono, as a fraction of the font size. */
-const MONO_ADVANCE = 0.6;
+/**
+ * Generous glyph advances for Inter (tabular digits / semibold capitals), as
+ * a fraction of the font size, so the measured tag never clips its text.
+ */
+const DIGIT_ADVANCE = 0.64;
+const CAP_ADVANCE = 0.72;
 /** Leader-line lengths tried for each tag, shortest first, in px. */
 const LEADER_LENGTHS = [14, 26, 40];
 /** Turns off the outward direction tried for each tag, in degrees. */
@@ -165,8 +174,6 @@ function KnownTrack({ track, fit }: { track: TrackData; fit: Fit }) {
     return {
       road: buildRoad(track, fit),
       center: buildPath(track.centerline, fit, true),
-      left: buildPath(l, fit, true),
-      right: buildPath(r, fit, true),
       start: buildMark(fit, [l[0], l[1]], [r[0], r[1]]),
       sectors: track.sectors.map((s) => buildMark(fit, s.left, s.right)).join(""),
     };
@@ -176,8 +183,6 @@ function KnownTrack({ track, fit }: { track: TrackData; fit: Fit }) {
     <>
       <Path d={paths.road} fill={ROAD_FILL} stroke={ROAD_FILL} strokeWidth={0.75} strokeLinejoin="round" />
       <Path d={paths.center} stroke={ROAD_FILL} strokeWidth={MIN_ROAD_PX} fill="none" strokeLinejoin="round" />
-      <Path d={paths.left} stroke={ROAD_EDGE} strokeWidth={1} fill="none" strokeLinejoin="round" />
-      <Path d={paths.right} stroke={ROAD_EDGE} strokeWidth={1} fill="none" strokeLinejoin="round" />
       <Path d={paths.sectors} stroke={SECTOR_MARK} strokeWidth={2} strokeLinecap="round" />
       <Path d={paths.start} stroke={START_FINISH} strokeWidth={2.5} strokeLinecap="round" />
     </>
@@ -212,15 +217,12 @@ const TrackLayer = memo(function TrackLayer({
       {track ? (
         <KnownTrack track={track} fit={fit} />
       ) : complete ? (
-        <>
-          <Path d={path} stroke={TRACK_EDGE} strokeWidth={7} fill="none" strokeLinejoin="round" />
-          <Path d={path} stroke={TRACK_SURFACE} strokeWidth={4} fill="none" strokeLinejoin="round" />
-        </>
+        <Path d={path} stroke={TRACK_SURFACE} strokeWidth={4} fill="none" strokeLinejoin="round" />
       ) : (
         <Path
           d={path}
-          stroke={Palette.primary}
-          strokeOpacity={0.55}
+          stroke={TRACK_MAPPING}
+          strokeOpacity={0.6}
           strokeWidth={3}
           fill="none"
           strokeLinejoin="round"
@@ -310,8 +312,8 @@ function placeTags(markers: Marker[], width: number, height: number): PlacedTag[
   const placed: Area[] = [];
   return markers.map((m) => {
     const out = Math.atan2(m.y - height / 2, m.x - width / 2);
-    const rankW = String(m.rank).length * TAG_RANK_SIZE * MONO_ADVANCE;
-    const nameW = m.label.length * TAG_NAME_SIZE * MONO_ADVANCE;
+    const rankW = String(m.rank).length * TAG_RANK_SIZE * DIGIT_ADVANCE;
+    const nameW = m.label.length * TAG_NAME_SIZE * CAP_ADVANCE;
     const w = TAG_STRIP_W + TAG_PAD_X + rankW + TAG_GAP + nameW + TAG_PAD_X;
     const clashes = (b: Area) =>
       placed.filter((p) => overlaps(p, b)).length + carRects.filter((d) => overlaps(d, b)).length;
@@ -342,7 +344,7 @@ function placeTags(markers: Marker[], width: number, height: number): PlacedTag[
     // Leader line ends on the tag edge nearest the car.
     const ex = Math.min(Math.max(m.x, box.x), box.x + box.w);
     const ey = Math.min(Math.max(m.y, box.y), box.y + box.h);
-    const color = m.self ? SELF_COLOR : m.rank === 1 ? LEADER_COLOR : OPPONENT_COLOR;
+    const color = m.self ? SELF_COLOR : OPPONENT_COLOR;
     return { ...m, box, ex, ey, rankW, color };
   });
 }
@@ -433,8 +435,12 @@ function DriverMarkers({
                 { opacity, left: t.box.x + dx, top: t.box.y + dy, width: t.box.w, borderLeftColor: t.color },
               ]}
             >
-              <Text style={styles.tagRank}>{t.rank}</Text>
-              <Text style={[styles.tagName, t.self && styles.tagNameSelf]}>{t.label}</Text>
+              <Text allowFontScaling={false} style={styles.tagRank}>
+                {t.rank}
+              </Text>
+              <Text allowFontScaling={false} style={[styles.tagName, t.self && styles.tagNameSelf]}>
+                {t.label}
+              </Text>
             </View>
           </Fragment>
         );
@@ -490,32 +496,25 @@ const CarArrowShape = memo(function CarArrowShape() {
 });
 
 /**
- * Small dot over the map's top-right corner showing the multi-driver server
- * link: pulsing green while telemetry is going out, pulsing yellow while
- * retrying after a drop, solid red while the socket is down. Hidden outside a
- * multi-driver session, and while connected but not sending. Absolutely
- * positioned so it never shifts the map or header.
+ * Status indicator over the map's top-right corner showing the multi-driver
+ * server link: green while telemetry is going out, pulsing amber while
+ * retrying after a drop, a grey hollow dot while the socket is down (offline
+ * is never red). Hidden outside a multi-driver session, and while connected
+ * but not sending. Absolutely positioned so it never shifts the map or header.
  */
 function ServerLinkIndicator() {
   const inSession = useServerStore((s) => s.token !== null);
   const sending = useTelemetryServerStore((s) => s.sending);
   const status = useTelemetryServerStore((s) => s.status);
   if (!inSession || (status === "connected" && !sending)) return null;
-  const state = sending
-    ? { color: Palette.secondary, label: "LIVE", pulse: true, a11y: "Sending telemetry to server" }
+  const state: { kind: StatusKind; label: string; a11y: string } = sending
+    ? { kind: "online", label: "LIVE", a11y: "Sending telemetry to server" }
     : status === "reconnecting"
-      ? { color: Palette.warning, label: "RECONNECTING", pulse: true, a11y: "Reconnecting to server" }
-      : { color: Palette.error, label: "OFFLINE", pulse: false, a11y: "Disconnected from server" };
+      ? { kind: "waiting", label: "Reconnecting", a11y: "Reconnecting to server" }
+      : { kind: "offline", label: "OFFLINE", a11y: "Disconnected from server" };
   return (
     <View style={styles.link} pointerEvents="none" accessible accessibilityLabel={state.a11y}>
-      {state.pulse ? (
-        <PulseDot color={state.color} size={6} />
-      ) : (
-        <View style={[styles.linkDot, { backgroundColor: state.color }]} />
-      )}
-      <ThemedText style={[styles.linkLabel, { color: state.color }]}>
-        {state.label}
-      </ThemedText>
+      <StatusIndicator kind={state.kind} label={state.label} size={6} style={styles.linkRow} />
     </View>
   );
 }
@@ -560,8 +559,8 @@ export function MapBox({
   const header = (
     <View style={styles.header}>
       {track ? null : (
-        <ThemedText style={complete ? styles.statusDim : styles.status}>
-          {complete ? "UNKNOWN TRACK" : points.length ? "MAPPING…" : "WAITING"}
+        <ThemedText variant="labelMd" style={complete ? styles.statusDim : styles.status}>
+          {complete ? "Unknown track" : points.length ? "Mapping…" : "Waiting"}
         </ThemedText>
       )}
       <Pressable
@@ -571,15 +570,15 @@ export function MapBox({
         accessibilityLabel="Reset session"
         style={({ pressed }) => [styles.reset, pressed && styles.resetPressed]}
       >
-        <ThemedText style={styles.resetLabel}>
-          RESET
+        <ThemedText variant="labelMd" style={styles.resetLabel}>
+          Reset
         </ThemedText>
       </Pressable>
     </View>
   );
 
   return (
-    <Box hue="steering" label={track ? track.name : "TRACK MAP"} right={header} style={styles.box}>
+    <Box label={track ? track.name : "Track map"} right={header} style={styles.box}>
       <View style={styles.canvas} onLayout={onLayout}>
         {fit ? (
           <>
@@ -594,7 +593,9 @@ export function MapBox({
             </View>
           </>
         ) : size.w > 0 ? (
-          <ThemedText style={styles.hint}>Mapping starts at the next lap</ThemedText>
+          <ThemedText variant="bodySm" style={styles.hint}>
+            Mapping starts at the next lap
+          </ThemedText>
         ) : null /* Not measured yet (just mounted): don't flash the hint. */}
         <ServerLinkIndicator />
       </View>
@@ -616,34 +617,28 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: Space.sm,
   },
+  // A quiet session-changing action: small tonal control, 6px like every
+  // rectangle; pressing changes colour only.
   reset: {
-    borderRadius: Radius.full,
+    borderRadius: Radius.base,
     backgroundColor: Glass.tile.backgroundColor,
-    paddingHorizontal: 10,
+    paddingHorizontal: Space.sm,
     paddingVertical: 2,
   },
   resetPressed: {
-    backgroundColor: alpha(Palette.primary, 0.16),
+    backgroundColor: Glass.pressed,
   },
-  resetLabel: { ...boxLabelStyle, color: HUE.steering.label },
-  status: { ...boxLabelStyle, color: Palette.primary },
-  statusDim: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
+  resetLabel: captionStyle,
+  status: captionStyle,
+  statusDim: { ...captionStyle, color: Palette.onSurfaceDim },
   link: {
     position: "absolute",
-    top: 6,
-    right: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+    top: Space.xs + 2,
+    right: Space.xs + 2,
   },
-  linkLabel: { ...boxLabelStyle, fontSize: 10, lineHeight: 14 },
-  linkDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
+  linkRow: { gap: Space.xs + 1 },
   leader: {
     position: "absolute",
     height: 1,
@@ -656,20 +651,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: TAG_GAP,
     paddingLeft: TAG_PAD_X,
-    borderRadius: 4,
+    borderRadius: Radius.sm,
     backgroundColor: TAG_BG,
     borderLeftWidth: TAG_STRIP_W,
   },
   tagRank: {
     flexShrink: 0,
-    fontFamily: Fonts.monoBold,
+    fontFamily: Fonts.interSemiBold,
+    fontVariant: TABULAR,
     fontSize: TAG_RANK_SIZE,
     color: TAG_INK_DIM,
     includeFontPadding: false,
   },
   tagName: {
     flexShrink: 0,
-    fontFamily: Fonts.monoBold,
+    fontFamily: Fonts.interSemiBold,
     fontSize: TAG_NAME_SIZE,
     color: TAG_INK,
     includeFontPadding: false,
@@ -692,5 +688,5 @@ const styles = StyleSheet.create({
     width: CAR_BOX,
     height: CAR_BOX,
   },
-  hint: { ...Type.bodyMd, color: Palette.onSurfaceVariant },
+  hint: { color: Palette.onSurfaceMuted },
 });

@@ -16,8 +16,8 @@ export function InputsBox({
   return (
     <View style={styles.rightCol}>
       <View style={styles.pedals}>
-        <InputBar hue="throttle" label="THRTL" value={throttle} colors={PEDAL_FILL.throttle} />
-        <InputBar hue="brake" label="BRK" value={brake} colors={PEDAL_FILL.brake} />
+        <InputBar label="Throttle" value={throttle} colors={PEDAL_FILL.throttle} />
+        <InputBar label="Brake" value={brake} colors={PEDAL_FILL.brake} />
       </View>
       <View style={styles.steer}>
         <SteeringPanel angle={angle} />

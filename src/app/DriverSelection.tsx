@@ -1,7 +1,11 @@
 import { DriverLoading } from "@/components/pages/driver-selection/driver-loading";
 import { DriverSelection } from "@/components/pages/driver-selection/driver-selection";
 import { EmptyDriver } from "@/components/pages/driver-selection/empty-driver";
-import { TitleRow } from "@/components/pages/driver-selection/title-row";
+import {
+  ChangeServerAction,
+  ServerStatus,
+  TitleRow,
+} from "@/components/pages/driver-selection/title-row";
 import { Driver } from "@/components/ui/driver-card";
 import { ScreenBackground } from "@/components/ui/screen-background";
 import { TopBar } from "@/components/ui/top-bar";
@@ -27,8 +31,8 @@ export default function DriverSelectionScreen() {
   const connect = useConsoleConnectionStore((s) => s.connect);
   const router = useRouter();
   const pad: ViewStyle = {
-    paddingLeft: Math.max(Space.pageMargin, insets.left),
-    paddingRight: Math.max(Space.pageMargin, insets.right),
+    paddingLeft: Math.max(Space.page, insets.left),
+    paddingRight: Math.max(Space.page, insets.right),
   };
 
   const getDrivers = useGetDrivers();
@@ -99,12 +103,13 @@ export default function DriverSelectionScreen() {
   return (
     <View style={styles.root}>
       <ScreenBackground />
-      <TopBar style={pad} />
+      <TopBar
+        style={pad}
+        left={<ChangeServerAction onPress={router.back} />}
+        right={<ServerStatus />}
+      />
       <View style={[styles.body, pad]}>
         <TitleRow
-          onBack={router.back}
-          isLoading={isLoading}
-          driverCount={drivers.length}
           selectedCountdown={countdown}
           joining={joinSession.isPending}
         />
@@ -128,10 +133,10 @@ export default function DriverSelectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Palette.background },
+  root: { flex: 1, backgroundColor: Palette.surface },
   body: {
     flex: 1,
-    paddingTop: Space.md,
+    paddingTop: Space.xl,
     paddingBottom: Space.xl,
     gap: Space.lg,
   },

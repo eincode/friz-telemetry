@@ -1,10 +1,16 @@
 import { StyleSheet, View } from "react-native";
 
-import { boxLabelStyle, BOX_PADDING } from "@/components/pages/race-dashboard/box";
+import { formatGear } from "@/components/pages/race-dashboard/dash-shared";
+import { BOX_PADDING, captionStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
 import { GlassCard } from "@/components/ui/glass-card";
-import { Fonts, HUE, Palette, Type } from "@/constants/theme";
+import { Palette, Space, Type } from "@/constants/theme";
 
+/**
+ * Gear over speed — the two largest figures on the dashboard. Speed sits in a
+ * fixed-width, right-aligned slot so 2- and 3-digit values never shift the
+ * unit or re-centre the row.
+ */
 export function GearSpeedBox({
   currentSpeed,
   currentGear,
@@ -12,22 +18,34 @@ export function GearSpeedBox({
   currentSpeed: number;
   currentGear: number;
 }) {
+  const gear = formatGear(currentGear);
+  const speed = Math.round(currentSpeed);
   return (
     <GlassCard padding={BOX_PADDING} style={styles.driveBox}>
-      <View style={styles.group}>
-        <ThemedText style={styles.boxLabel}>GEAR</ThemedText>
-        <ThemedText style={styles.gear}>{currentGear < 1 ? "R" : currentGear}</ThemedText>
+      <View style={styles.group} accessible accessibilityLabel={`Gear ${gear}`}>
+        <ThemedText variant="labelMd" style={captionStyle}>
+          Gear
+        </ThemedText>
+        <ThemedText variant="readoutXl" style={styles.gear}>
+          {gear}
+        </ThemedText>
       </View>
-      <View style={styles.group}>
-        <ThemedText style={styles.boxLabel}>SPEED</ThemedText>
-        <View style={styles.baseline}>
-          <ThemedText style={styles.speed}>{Math.round(currentSpeed)}</ThemedText>
-          <ThemedText style={styles.speedUnit}>KM/H</ThemedText>
-        </View>
+      <View style={styles.speedRow} accessible accessibilityLabel={`Speed ${speed} kilometres per hour`}>
+        <ThemedText variant="readoutXl" numberOfLines={1} style={styles.speed}>
+          {speed}
+        </ThemedText>
+        <ThemedText variant="labelMd" style={[captionStyle, styles.speedUnit]}>
+          KM/H
+        </ThemedText>
       </View>
     </GlassCard>
   );
 }
+
+/** Three tabular digits of `readout-xl`, with a little slack. */
+const SPEED_W = 108;
+/** Same width as the value, so the value column stays visually centred. */
+const UNIT_W = 40;
 
 const styles = StyleSheet.create({
   driveBox: {
@@ -35,26 +53,15 @@ const styles = StyleSheet.create({
     minHeight: 0,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: Space.xs,
   },
   group: { alignItems: "center" },
-  boxLabel: { ...boxLabelStyle, color: HUE.drive.label },
-  // The display-gear role, scaled up: it is the one hero figure on the page.
+  // The gear is the one hero figure on the page.
   gear: {
-    ...Type.displayGear,
-    fontSize: 100,
-    lineHeight: 106,
-    letterSpacing: -2,
+    ...Type.readoutHero,
     color: Palette.onSurface,
   },
-  baseline: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  speed: {
-    fontFamily: Fonts.monoSemiBold,
-    fontVariant: ["tabular-nums"],
-    fontSize: 48,
-    lineHeight: 52,
-    letterSpacing: -1,
-    color: Palette.onSurface,
-  },
-  speedUnit: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
+  speedRow: { flexDirection: "row", alignItems: "baseline", gap: Space.sm, paddingLeft: UNIT_W + Space.sm },
+  speed: { width: SPEED_W, textAlign: "right", color: Palette.onSurface },
+  speedUnit: { width: UNIT_W },
 });

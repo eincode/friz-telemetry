@@ -1,27 +1,28 @@
 import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { PulseDot } from "@/components/ui/pulse-dot";
+import { StatusDot, type StatusKind } from "@/components/ui/status-indicator";
 import { Palette, Space } from "@/constants/theme";
 
-/** Small labelled readout: `label-sm` caption over a `mono-md` value. */
+/** Small labelled readout: `label-md` muted caption over an Inter tabular value. */
 export function Stat({
   label,
   value,
-  dotColor,
+  status,
 }: {
   label: string;
   value: string;
-  dotColor?: string;
+  /** Optional status dot before the value (online / waiting / offline / error). */
+  status?: StatusKind;
 }) {
   return (
     <View style={styles.wrap}>
-      <ThemedText variant="labelSm" style={styles.label}>
+      <ThemedText variant="labelMd" style={styles.label}>
         {label}
       </ThemedText>
       <View style={styles.valueRow}>
-        {dotColor && <PulseDot color={dotColor} />}
-        <ThemedText variant="monoMd" style={styles.value}>
+        {status ? <StatusDot kind={status} /> : null}
+        <ThemedText variant="readoutSm" style={styles.value}>
           {value}
         </ThemedText>
       </View>
@@ -32,6 +33,6 @@ export function Stat({
 const styles = StyleSheet.create({
   wrap: { gap: Space.xs },
   valueRow: { flexDirection: "row", alignItems: "center", gap: Space.sm },
-  label: { color: Palette.onSurfaceVariant },
+  label: { color: Palette.onSurfaceMuted },
   value: { color: Palette.onSurface },
 });

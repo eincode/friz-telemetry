@@ -26,8 +26,8 @@ export default function HomeScreen() {
   const disconnect = useConsoleConnectionStore((s) => s.disconnect);
   const clearSession = useServerStore((s) => s.clearSession);
   const pad: ViewStyle = {
-    paddingLeft: Math.max(Space.section, insets.left),
-    paddingRight: Math.max(Space.section, insets.right),
+    paddingLeft: Math.max(Space.page, insets.left),
+    paddingRight: Math.max(Space.page, insets.right),
   };
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Palette.background },
+  root: { flex: 1, backgroundColor: Palette.surface },
 
   body: { flex: 1, flexDirection: "row", alignItems: "stretch" },
 });

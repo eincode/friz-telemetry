@@ -1,156 +1,131 @@
 /**
- * Friz Telemetry — "GT7 Glass" design tokens (see DESIGN.md).
+ * Friz Telemetry — "Calm Frosted-Glass Indigo" design tokens (see DESIGN.md,
+ * which adapts the portal's portal-DESIGN.md to the app).
  *
- * The app is dark-only. `Palette` mirrors the DESIGN.md dark color roles
- * one-to-one; `Colors` keeps the older semantic names the screens were built
- * with, re-pointed at the new palette so nothing renders in the old look.
- * New code should prefer `Palette`, `Type`, `Radius`, `Space` and `Glass`.
+ * The app is dark-only. `Palette` mirrors the DESIGN.md color roles
+ * one-to-one. Use `Palette`, `Type`, `Radius`, `Space`, `Glass`, `Motion`.
+ *
+ * Rules worth repeating here:
+ * - `Palette.primary` is for FILLS (primary button, selected indicator).
+ *   Accent TEXT and ICONS use `Palette.primaryText`.
+ * - Red (`destructive`) is for destructive actions, errors, brake and
+ *   overheat only. Offline is grey with a hollow dot.
+ * - Zero monospace: numbers use Inter with tabular-nums (`Type.readout*`).
  */
 
 import "@/global.css";
 import type { TextStyle, ViewStyle } from "react-native";
 
 /* ------------------------------------------------------------------ */
-/* Color roles (DESIGN.md → colors.dark)                               */
+/* Color roles (DESIGN.md → colors)                                    */
 /* ------------------------------------------------------------------ */
 
+const ROLES = {
+  surface: "#0f1013",
+  onSurface: "#f4f4f6",
+  onSurfaceMuted: "#bec2cc",
+  onSurfaceDim: "#9196a1",
+  surfaceContainer: "#181a1f",
+  onSurfaceContainer: "#f4f4f6",
+  surfaceElevated: "#20232a",
+  onSurfaceElevated: "#f4f4f6",
+  primary: "#4f5ef0",
+  primaryHover: "#4352e0",
+  primaryPressed: "#3a48cc",
+  onPrimary: "#ffffff",
+  primaryText: "#8f9bff",
+  primaryContainer: "#1b2048",
+  onPrimaryContainer: "#f4f4f6",
+  online: "#34d399",
+  onOnline: "#052e1e",
+  waiting: "#fbbf24",
+  onWaiting: "#2b2004",
+  offline: "#9ca3af",
+  onOffline: "#111317",
+  destructive: "#ff6b6b",
+  destructiveFill: "#d93a3a",
+  destructivePressed: "#bf3030",
+  onDestructive: "#333333",
+  outline: "#323640",
+  /** Control edges (inputs, checkboxes, switch tracks): ≥ 3:1 on glass. */
+  outlineStrong: "#6b707b",
+} as const;
+
 export const Palette = {
-  primary: "#A5CCE5",
-  onPrimary: "#1B4459",
-  primaryContainer: "#30576C",
-  onPrimaryContainer: "#C5E8FF",
-  secondary: "#45DFA4",
-  onSecondary: "#004A32",
-  secondaryContainer: "#00452E",
-  onSecondaryContainer: "#3BD79D",
-  tertiary: "#C890FF",
-  onTertiary: "#400072",
-  tertiaryContainer: "#BC80F8",
-  onTertiaryContainer: "#2E0055",
-  error: "#FB7373",
-  onError: "#490008",
-  errorContainer: "#881D24",
-  onErrorContainer: "#FF9996",
-  warning: "#F9BD22",
-  onWarning: "#402D00",
-  warningContainer: "#5C4300",
-  onWarningContainer: "#FFDF9F",
-  background: "#000F21",
-  onBackground: "#D7E6FF",
-  surface: "#000F21",
-  surfaceDim: "#000F21",
-  surfaceBright: "#002D53",
-  surfaceContainerLowest: "#000000",
-  surfaceContainerLow: "#00142A",
-  surfaceContainer: "#001A34",
-  surfaceContainerHigh: "#00203E",
-  surfaceContainerHighest: "#002749",
-  onSurface: "#D7E6FF",
-  surfaceVariant: "#002749",
-  onSurfaceVariant: "#8AADDC",
-  outline: "#5477A4",
-  outlineVariant: "#244A73",
-  inverseSurface: "#F8F9FF",
-  inverseOnSurface: "#46566C",
-  inversePrimary: "#3D6479",
+  ...ROLES,
+
 } as const;
 
 export type PaletteColor = keyof typeof Palette;
 
-/** `rgba()` of a `#RRGGBB` color — for the translucent glass tints. */
+/** `rgba()` of a `#RRGGBB` color — for translucent tints. */
 export function alpha(hex: string, a: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
 /**
- * Legacy semantic names, re-pointed at the GT7 Glass palette. Kept so shared
- * code (and anything not yet migrated) still compiles and picks up the new
- * look; prefer `Palette` for new styles.
+ * Theme map for `ThemedText themeColor` / `ThemedView type` / `useTheme`.
+ * Small, role-named; prefer `Palette` directly in styles.
  */
 export const Colors = {
-  white: Palette.onSurface,
-  primary: Palette.primary,
-  error: Palette.error,
-  background: Palette.background,
-  panel: Palette.surfaceContainer,
-  hairline: alpha(Palette.outlineVariant, 0.6),
-  hairlineDim: alpha(Palette.outlineVariant, 0.35),
-  divider: alpha(Palette.outlineVariant, 0.45),
-  borderPressed: Palette.outline,
-  text: Palette.onSurface,
-  textBright: Palette.onSurface,
-  textMuted: "#B4CBEA",
-  textDim: Palette.onSurfaceVariant,
-  textSecondary: Palette.onSurfaceVariant,
-  textTertiary: "#6F92C0",
-  textFaint: Palette.outline,
-  textQuiet: "#46668F",
-  accent: Palette.primary,
-  accentDeep: "#86B4D3",
-  accentFg: Palette.onPrimary,
-  accentFaint: alpha(Palette.primary, 0.06),
-  accentDim: alpha(Palette.primary, 0.12),
-  accentSoft: alpha(Palette.primary, 0.18),
-  signalDim: Palette.outlineVariant,
-  controlBorder: Palette.outline,
-  textInput: Palette.onSurface,
-  textSoft: "#7A9DCB",
-  textSubtle: "#355A85",
-  errorBright: Palette.onErrorContainer,
-  errorMuted: "#C9A3A8",
-  errorFaint: alpha(Palette.error, 0.08),
-  success: Palette.secondary,
-  warn: Palette.warning,
+  white: ROLES.onSurface,
+  text: ROLES.onSurface,
+  textMuted: ROLES.onSurfaceMuted,
+  textDim: ROLES.onSurfaceDim,
+  accent: ROLES.primaryText,
+  primary: ROLES.primary,
+  error: ROLES.destructive,
+  success: ROLES.online,
+  warn: ROLES.waiting,
+  background: ROLES.surface,
+  panel: ROLES.surfaceContainer,
 } as const;
 
 export type ThemeColor = keyof typeof Colors;
 
 /* ------------------------------------------------------------------ */
-/* Typography (DESIGN.md → typography)                                 */
+/* Typography (DESIGN.md → typography) — Montserrat + Inter only       */
 /* ------------------------------------------------------------------ */
 
 /** Font family names as registered in `src/app/_layout.tsx`. */
 export const Fonts = {
-  displayBold: "Montserrat-Bold",
-  displaySemiBold: "Montserrat-SemiBold",
-  displayMedium: "Montserrat-Medium",
-  body: "InstrumentSans-Regular",
-  bodyMedium: "InstrumentSans-Medium",
-  bodySemiBold: "InstrumentSans-SemiBold",
-  bodyBold: "InstrumentSans-Bold",
-  mono: "RedHatMono-Regular",
-  monoMedium: "RedHatMono-Medium",
-  monoSemiBold: "RedHatMono-SemiBold",
-  monoBold: "RedHatMono-Bold",
+  display: "Montserrat-SemiBold",
+  inter: "Inter-Regular",
+  interMedium: "Inter-Medium",
+  interSemiBold: "Inter-SemiBold",
+  interBold: "Inter-Bold",
+
 } as const;
 
-const TABULAR: TextStyle["fontVariant"] = ["tabular-nums"];
+export const TABULAR: TextStyle["fontVariant"] = ["tabular-nums"];
+
+const SCALE = {
+  /* Montserrat — structural titles only */
+  headlineLg: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
+  headlineMd: { fontFamily: Fonts.display, fontSize: 17, lineHeight: 22, letterSpacing: -0.1 },
+  /* Inter — content & UI */
+  titleMd: { fontFamily: Fonts.interSemiBold, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
+  bodyMd: { fontFamily: Fonts.interMedium, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
+  bodySm: { fontFamily: Fonts.inter, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
+  labelLg: { fontFamily: Fonts.interSemiBold, fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
+  labelMd: { fontFamily: Fonts.interMedium, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
+  labelSm: { fontFamily: Fonts.interMedium, fontSize: 11, lineHeight: 14, letterSpacing: 0.2 },
+  /* Inter tabular — numeric readouts (app extension) */
+  /** The single hero figure on a page (the gear). */
+  readoutHero: { fontFamily: Fonts.interSemiBold, fontSize: 98, lineHeight: 102, letterSpacing: -2, fontVariant: TABULAR },
+  readoutXl: { fontFamily: Fonts.interSemiBold, fontSize: 56, lineHeight: 60, letterSpacing: -1.5, fontVariant: TABULAR },
+  readoutLg: { fontFamily: Fonts.interSemiBold, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, fontVariant: TABULAR },
+  readoutMd: { fontFamily: Fonts.interSemiBold, fontSize: 20, lineHeight: 24, letterSpacing: -0.3, fontVariant: TABULAR },
+  readoutSm: { fontFamily: Fonts.interMedium, fontSize: 14, lineHeight: 18, letterSpacing: 0, fontVariant: TABULAR },
+} as const satisfies Record<string, TextStyle>;
 
 /**
  * The DESIGN.md type scale as React Native text styles. Weight is carried by
  * the font family (no `fontWeight`, which Android mis-resolves for custom
- * fonts). Mono roles are tabular.
+ * fonts).
  */
-export const Type = {
-  displayLg: { fontFamily: Fonts.displayBold, fontSize: 48, lineHeight: 54, letterSpacing: -0.5 },
-  displayLgMobile: { fontFamily: Fonts.displayBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.25 },
-  displayGear: { fontFamily: Fonts.displayBold, fontSize: 56, lineHeight: 60, letterSpacing: -1 },
-  displayGearMobile: { fontFamily: Fonts.displayBold, fontSize: 32, lineHeight: 36, letterSpacing: -0.5 },
-  headlineLg: { fontFamily: Fonts.displayBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.25 },
-  headlineLgMobile: { fontFamily: Fonts.displayBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.25 },
-  headlineMd: { fontFamily: Fonts.displaySemiBold, fontSize: 22, lineHeight: 28, letterSpacing: 0 },
-  titleLg: { fontFamily: Fonts.displaySemiBold, fontSize: 18, lineHeight: 24, letterSpacing: 0 },
-  titleMd: { fontFamily: Fonts.displaySemiBold, fontSize: 16, lineHeight: 22, letterSpacing: 0.1 },
-  bodyLg: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
-  bodyMd: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 21, letterSpacing: 0.1 },
-  labelLg: { fontFamily: Fonts.bodySemiBold, fontSize: 14, lineHeight: 20, letterSpacing: 0.2 },
-  /** Compact uppercase telemetry header — pair with uppercase text. */
-  labelSm: { fontFamily: Fonts.bodySemiBold, fontSize: 11, lineHeight: 16, letterSpacing: 0.8 },
-  monoLg: { fontFamily: Fonts.monoSemiBold, fontSize: 24, lineHeight: 30, letterSpacing: -0.2, fontVariant: TABULAR },
-  monoMd: { fontFamily: Fonts.monoMedium, fontSize: 16, lineHeight: 22, letterSpacing: 0, fontVariant: TABULAR },
-  monoSm: { fontFamily: Fonts.monoMedium, fontSize: 13, lineHeight: 18, letterSpacing: 0.1, fontVariant: TABULAR },
-} as const satisfies Record<string, TextStyle>;
+export const Type = SCALE;
 
 export type TypeToken = keyof typeof Type;
 
@@ -158,43 +133,30 @@ export type TypeToken = keyof typeof Type;
 /* Spacing, shape, motion                                              */
 /* ------------------------------------------------------------------ */
 
-/** DESIGN.md → spacing. */
+/** DESIGN.md → spacing (4 / 8 / 12 / 16 / 24 / 32 / 48). */
 export const Space = {
   xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 20,
-  section: 24,
-  pageMargin: 20,
-} as const;
-
-/** Legacy spacing scale. */
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-/** DESIGN.md → rounded. Outer cards lg/xl, nested tiles md, pills full. */
-export const Radius = {
-  sm: 8,
-  base: 12,
-  md: 16,
-  lg: 20,
   xl: 24,
+  xxl: 32,
+  xxxl: 48,
+  page: 24,
+} as const;
+
+/** DESIGN.md → rounded. Everything rectangular is 6px; dots are full. */
+export const Radius = {
+  sm: 4,
+  base: 6,
   full: 9999,
 } as const;
 
 /** DESIGN.md → motion, for reanimated `withTiming`. */
 export const Motion = {
   stateChange: { duration: 120 },
-  surfaceEnter: { duration: 240, bezier: [0.2, 0, 0, 1] as const },
-  surfaceExit: { duration: 160, bezier: [0.3, 0, 1, 1] as const },
+  modalEnter: { duration: 200, bezier: [0.2, 0, 0, 1] as const },
+  modalExit: { duration: 160, bezier: [0.3, 0, 1, 1] as const },
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -202,78 +164,91 @@ export const Motion = {
 /* ------------------------------------------------------------------ */
 
 /**
- * Glass surface recipes. React Native has no backdrop blur here, so the frost
- * is a translucent tint over the `ScreenBackground` glows plus a ghost border
- * and a faint top highlight (see `GlassCard`).
+ * Glass surface recipes. React Native has no cheap backdrop blur, so the
+ * frost is a translucent tint over the `ScreenBackground` glows plus a light
+ * border and a top highlight edge (see `GlassCard`).
  */
 export const Glass = {
-  /** Outer glass card: surface-container/65 + outline-variant/35 border. */
+  /** Level-2 glass card. */
   card: {
-    backgroundColor: alpha(Palette.surfaceContainer, 0.65),
+    backgroundColor: "rgba(255,255,255,0.055)",
     borderWidth: 1,
-    borderColor: alpha(Palette.outlineVariant, 0.35),
-    borderRadius: Radius.lg,
+    borderColor: "rgba(255,255,255,0.13)",
+    borderRadius: Radius.base,
   },
-  /** Nested tile inside a glass card: surface-container-high/55, no border. */
+  /** Active / selected glass card. */
+  cardActive: {
+    backgroundColor: "rgba(79,94,240,0.16)",
+    borderColor: "rgba(143,155,255,0.45)",
+  },
+  /** Borderless tonal shift inside a card (never a nested bordered box). */
   tile: {
-    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.55),
-    borderRadius: Radius.md,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: Radius.base,
   },
-  /** Inner top highlight line color. */
-  highlight: "rgba(255,255,255,0.06)",
-  /** Soft ambient lift for floating pills and primary CTAs. */
+  /** Pressed overlay for glass controls. */
+  pressed: "rgba(255,255,255,0.06)",
+  /** Hairline divider inside cards. */
+  divider: "rgba(255,255,255,0.07)",
+  /** Top highlight edge. */
+  highlight: "rgba(255,255,255,0.12)",
+  /** Dimmed backdrop behind popups and sheets. */
+  backdrop: "rgba(15,16,19,0.70)",
+  /** Soft diffuse shadow for floating surfaces (popups, sheets). */
   shadow: {
     shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 10,
+    shadowOpacity: 0.55,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 12,
   },
 } as const satisfies Record<string, ViewStyle | string>;
 
 /* ------------------------------------------------------------------ */
-/* Telemetry semantics                                                 */
+/* Telemetry semantics (DESIGN.md → Telemetry data colours)            */
 /* ------------------------------------------------------------------ */
 
-const GHOST = alpha(Palette.outlineVariant, 0.35);
-
-/**
- * Per-box accent hues for telemetry panels. Under GT7 Glass the border is the
- * shared ghost outline; only the label carries the semantic color.
- */
-export const HUE = {
-  position: { border: GHOST, label: Palette.warning },
-  lap: { border: GHOST, label: Palette.tertiary },
-  tyres: { border: GHOST, label: Palette.secondary },
-  fuel: { border: GHOST, label: Palette.warning },
-  drive: { border: GHOST, label: Palette.primary },
-  times: { border: GHOST, label: Palette.primary },
-  brake: { border: GHOST, label: Palette.error },
-  throttle: { border: GHOST, label: Palette.secondary },
-  steering: { border: GHOST, label: Palette.onSurfaceVariant },
+/** Data-series colours. Same hue, same meaning as the UI state colours. */
+export const DataColor = {
+  throttle: ROLES.online,
+  brake: ROLES.destructive,
+  steering: ROLES.onSurfaceMuted,
+  self: ROLES.primaryText,
+  best: ROLES.primaryText,
+  caution: ROLES.waiting,
+  other: ROLES.onSurfaceDim,
+  faster: ROLES.online,
+  slower: ROLES.destructive,
+  /** RPM bar: indigo below the shift window, amber inside it, red past redline. */
+  rpm: ROLES.primary,
+  rpmShift: ROLES.waiting,
+  rpmRedline: ROLES.destructive,
+  /** Radar: neutral when clear, amber as a car closes, red when alongside. */
+  proximityWarn: ROLES.waiting,
+  proximityDanger: ROLES.destructive,
 } as const;
 
 export type TyreBandName = "COLD" | "OPTIMAL" | "OVERHEAT";
 
 export const BANDS = {
   COLD: {
-    bg: alpha(Palette.primary, 0.14),
-    border: alpha(Palette.primary, 0.3),
-    label: Palette.primary,
+    bg: alpha(ROLES.primaryText, 0.12),
+    border: alpha(ROLES.primaryText, 0.35),
+    label: ROLES.primaryText,
   },
   OPTIMAL: {
-    bg: alpha(Palette.secondary, 0.14),
-    border: alpha(Palette.secondary, 0.3),
-    label: Palette.secondary,
+    bg: alpha(ROLES.online, 0.12),
+    border: alpha(ROLES.online, 0.35),
+    label: ROLES.online,
   },
   OVERHEAT: {
-    bg: alpha(Palette.error, 0.16),
-    border: alpha(Palette.error, 0.34),
-    label: Palette.error,
+    bg: alpha(ROLES.destructive, 0.12),
+    border: alpha(ROLES.destructive, 0.4),
+    label: ROLES.destructive,
   },
 } as const;
 
-/** blue < 70°, green 70–95°, red > 95° */
+/** cold < 70°, optimal 70–95°, overheat > 95° */
 export function tyreBand(temp: number): TyreBandName {
   if (temp < 70) return "COLD";
   if (temp <= 95) return "OPTIMAL";
@@ -288,20 +263,20 @@ export const DIRECTOR_STYLE: Record<
 > = {
   info: {
     code: "INFO",
-    color: Palette.primary,
-    border: alpha(Palette.primary, 0.3),
-    stripe: Palette.primary,
+    color: ROLES.primaryText,
+    border: alpha(ROLES.primaryText, 0.45),
+    stripe: ROLES.primaryText,
   },
   warning: {
     code: "WARN",
-    color: Palette.warning,
-    border: alpha(Palette.warning, 0.3),
-    stripe: Palette.warning,
+    color: ROLES.waiting,
+    border: alpha(ROLES.waiting, 0.45),
+    stripe: ROLES.waiting,
   },
   penalty: {
     code: "PEN",
-    color: Palette.error,
-    border: alpha(Palette.error, 0.3),
-    stripe: Palette.error,
+    color: ROLES.destructive,
+    border: alpha(ROLES.destructive, 0.45),
+    stripe: ROLES.destructive,
   },
 };

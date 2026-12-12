@@ -1,4 +1,6 @@
 import { ThemedText } from "@/components/themed-text";
+import { Divider } from "@/components/ui/glass-card";
+import { StatusIndicator } from "@/components/ui/status-indicator";
 import { Sweep } from "@/components/ui/sweep";
 import {
   alpha,
@@ -7,6 +9,7 @@ import {
   Palette,
   Radius,
   Space,
+  TABULAR,
 } from "@/constants/theme";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -29,7 +32,26 @@ const PRESS_TIMING = {
   easing: Easing.out(Easing.quad),
 };
 
-/** DESIGN.md `card-interactive`: a selectable glass card for one driver. */
+/*
+ * Fixed line boxes shared by the card and its skeleton so both occupy exactly
+ * the same footprint, and no state (selected / joined / pressed) can change a
+ * card's size. Heights match the type tokens' line heights.
+ */
+const LINE = {
+  meta: 16, // labelMd — driver number + status
+  name: 20, // titleMd
+  psn: 18, // bodySm
+  foot: 20, // the select radio (labelLg is 18)
+} as const;
+
+const RADIO = 20;
+
+/**
+ * A selectable driver (DESIGN.md → row-level choices): the whole glass card
+ * is the hit target. Selected = indigo active tint + border (no ring, no
+ * scale); joined = disabled, green `JOINED` status, muted name. Pressed only
+ * shifts colour.
+ */
 export function DriverCard({
   fullName,
   psnId,
@@ -55,9 +77,8 @@ export function DriverCard({
   const pressStyle = useAnimatedStyle(() => ({
     opacity: pressed.value,
   }));
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressed.value * 0.015 }],
-  }));
+
+  const cta = hasJoinedSession ? "In session" : selected ? "Selected" : "Select";
 
   return (
     <Pressable
@@ -74,101 +95,61 @@ export function DriverCard({
         disabled: isDisabled,
       }}
       accessibilityLabel={`Driver ${driverNumber} ${fullName}, ${psnId || "no PSN ID"}, ${joinedText}`}
-      style={styles.pressable}
+      style={[styles.card, selected && Glass.cardActive]}
     >
-      <Animated.View style={[styles.frame, scaleStyle]}>
-        {selected ? <View pointerEvents="none" style={styles.ring} /> : null}
+      <View pointerEvents="none" style={styles.highlight} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.pressOverlay,
+          selected && styles.pressOverlaySelected,
+          pressStyle,
+        ]}
+      />
 
-        <View
+      <View style={styles.meta}>
+        <ThemedText variant="labelMd" style={styles.number}>
+          {driverNumber}
+        </ThemedText>
+        <StatusIndicator
+          kind={hasJoinedSession ? "online" : "offline"}
+          label={joinedText}
+        />
+      </View>
+
+      <View style={styles.identity}>
+        <ThemedText
+          variant="titleMd"
+          style={[styles.name, hasJoinedSession && styles.nameJoined]}
+          numberOfLines={1}
+        >
+          {fullName}
+        </ThemedText>
+        <ThemedText variant="bodySm" style={styles.psnId} numberOfLines={1}>
+          {psnId || "—"}
+        </ThemedText>
+      </View>
+
+      <Divider />
+
+      <View style={styles.foot}>
+        <ThemedText
+          variant="labelLg"
           style={[
-            styles.card,
-            selected && styles.cardSelected,
-            hasJoinedSession && styles.cardJoined,
+            styles.cta,
+            selected && styles.ctaSelected,
+            hasJoinedSession && styles.ctaJoined,
           ]}
         >
-          <View pointerEvents="none" style={styles.highlight} />
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.pressOverlay,
-              selected && styles.pressOverlaySelected,
-              pressStyle,
-            ]}
-          />
-
-          <View style={styles.cardTop}>
-            <View style={[styles.numBadge, selected && styles.numBadgeSelected]}>
-              <ThemedText
-                variant="monoMd"
-                style={[
-                  styles.numText,
-                  selected && { color: Palette.onPrimaryContainer },
-                ]}
-              >
-                {driverNumber}
-              </ThemedText>
-            </View>
-
-            <View style={styles.statusBadge}>
-              <View
-                style={[
-                  styles.statusDot,
-                  {
-                    backgroundColor: hasJoinedSession
-                      ? Palette.secondary
-                      : Palette.outline,
-                  },
-                ]}
-              />
-              <ThemedText
-                variant="labelSm"
-                style={[
-                  styles.statusText,
-                  hasJoinedSession && { color: Palette.secondary },
-                ]}
-              >
-                {hasJoinedSession ? "Joined" : "Not joined"}
-              </ThemedText>
-            </View>
-          </View>
-
-          <View style={styles.identity}>
-            <ThemedText
-              variant="titleLg"
-              style={[styles.name, hasJoinedSession && styles.dimmed]}
-              numberOfLines={1}
-            >
-              {fullName}
-            </ThemedText>
-            <ThemedText
-              variant="monoSm"
-              style={styles.psnId}
-              numberOfLines={1}
-            >
-              {psnId || "—"}
-            </ThemedText>
-          </View>
-
-          <View style={styles.cardFoot}>
-            <ThemedText
-              variant="labelLg"
-              style={[
-                styles.cta,
-                selected && { color: Palette.primary },
-                hasJoinedSession && { color: Palette.onSurfaceVariant },
-              ]}
-            >
-              {hasJoinedSession ? "In session" : selected ? "Selected" : "Select"}
-            </ThemedText>
-            <SelectIndicator selected={selected} joined={hasJoinedSession} />
-          </View>
-        </View>
-      </Animated.View>
+          {cta}
+        </ThemedText>
+        <SelectIndicator selected={selected} joined={hasJoinedSession} />
+      </View>
     </Pressable>
   );
 }
 
-/** Radio-style indicator: empty ring, a cyan check when selected. */
+/** Radio: hollow ring; solid indigo fill with a white check when selected. */
 function SelectIndicator({
   selected,
   joined,
@@ -178,7 +159,7 @@ function SelectIndicator({
 }) {
   if (selected) {
     return (
-      <View style={[styles.indicator, styles.indicatorOn]}>
+      <View style={[styles.radio, styles.radioOn]}>
         <Svg width={12} height={12} viewBox="0 0 12 12">
           <Path
             d="M2.5 6.2 L5 8.6 L9.5 3.6"
@@ -192,149 +173,104 @@ function SelectIndicator({
       </View>
     );
   }
-  return (
-    <View
-      style={[
-        styles.indicator,
-        joined && { borderColor: alpha(Palette.outlineVariant, 0.6) },
-      ]}
-    />
-  );
+  return <View style={[styles.radio, joined && styles.radioJoined]} />;
 }
 
-/** Soft glass placeholder shown while the driver registry loads. */
+/**
+ * Placeholder while the driver registry loads: the same glass card and the
+ * same line boxes as `DriverCard`, with one calm shimmer.
+ */
 export function SkeletonCard() {
   return (
-    <View style={[styles.card, styles.skeleton]}>
+    <View style={styles.card}>
       <View pointerEvents="none" style={styles.highlight} />
-      <Sweep
-        active
-        colors={["transparent", alpha(Palette.primary, 0.05), "transparent"]}
-      />
-      <View style={styles.cardTop}>
-        <View style={[styles.bone, { width: 44, height: 30, borderRadius: Radius.base }]} />
-        <View style={[styles.bone, { width: 72, height: 22 }]} />
+      <Sweep active />
+      <View style={styles.meta}>
+        <View style={[styles.bone, { width: 18, height: 10 }]} />
+        <View style={[styles.bone, { width: 64, height: 10 }]} />
       </View>
       <View style={styles.identity}>
-        <View style={[styles.bone, { width: "78%", height: 16 }]} />
-        <View style={[styles.bone, styles.boneFaint, { width: "52%", height: 10 }]} />
+        <View style={styles.nameLine}>
+          <View style={[styles.bone, { width: "72%", height: 12 }]} />
+        </View>
+        <View style={styles.psnLine}>
+          <View style={[styles.bone, styles.boneFaint, { width: "48%", height: 10 }]} />
+        </View>
       </View>
-      <View style={styles.cardFoot}>
-        <View style={[styles.bone, styles.boneFaint, { width: 48, height: 10 }]} />
-        <View style={[styles.bone, styles.boneFaint, { width: 22, height: 22 }]} />
+      <Divider />
+      <View style={styles.foot}>
+        <View style={[styles.bone, styles.boneFaint, { width: 44, height: 10 }]} />
+        <View style={[styles.radio, styles.radioJoined]} />
       </View>
     </View>
   );
 }
 
-const RING = 4;
-
 const styles = StyleSheet.create({
-  pressable: { flex: 1 },
-  frame: { flex: 1 },
-  ring: {
-    position: "absolute",
-    top: -RING,
-    left: -RING,
-    right: -RING,
-    bottom: -RING,
-    borderRadius: Radius.lg + RING,
-    borderWidth: 2,
-    borderColor: alpha(Palette.primary, 0.22),
-  },
+  // Natural height, not `flex: 1`: in the horizontal ScrollView row nothing
+  // gives the cell a height, so a flexing card collapses to zero and clips.
+  // Every line box below is fixed, so all cards come out the same height.
   card: {
     ...Glass.card,
-    flex: 1,
-    justifyContent: "space-between",
     gap: Space.md,
     padding: Space.lg,
-    borderRadius: Radius.lg,
     overflow: "hidden",
-  },
-  cardSelected: {
-    backgroundColor: alpha(Palette.primaryContainer, 0.42),
-    borderColor: alpha(Palette.primary, 0.85),
-  },
-  cardJoined: {
-    backgroundColor: alpha(Palette.surfaceContainerLow, 0.55),
-    borderColor: alpha(Palette.outlineVariant, 0.25),
   },
   highlight: {
     position: "absolute",
     top: 0,
-    left: Radius.lg * 0.6,
-    right: Radius.lg * 0.6,
+    left: Radius.base,
+    right: Radius.base,
     height: StyleSheet.hairlineWidth,
     backgroundColor: Glass.highlight,
   },
   pressOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.55),
+    backgroundColor: Glass.pressed,
   },
   pressOverlaySelected: {
-    backgroundColor: alpha(Palette.primary, 0.08),
+    backgroundColor: alpha(Palette.primary, 0.1),
   },
-  cardTop: {
+  meta: {
+    height: LINE.meta,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: Space.sm,
   },
-  numBadge: {
-    minWidth: 44,
-    paddingVertical: Space.xs,
-    paddingHorizontal: Space.sm,
-    borderRadius: Radius.base,
-    alignItems: "center",
-    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.55),
-  },
-  numBadgeSelected: {
-    backgroundColor: alpha(Palette.primary, 0.18),
-  },
-  numText: { color: Palette.onSurfaceVariant },
-  statusBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 3,
-    paddingHorizontal: Space.sm,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.55),
-  },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { color: Palette.onSurfaceVariant },
+  number: { color: Palette.onSurfaceDim, fontVariant: TABULAR },
   identity: { gap: Space.xs },
-  name: { color: Palette.onSurface },
-  dimmed: { color: Palette.onSurfaceVariant },
-  psnId: { color: Palette.onSurfaceVariant },
-  cardFoot: {
+  nameLine: { height: LINE.name, justifyContent: "center" },
+  psnLine: { height: LINE.psn, justifyContent: "center" },
+  name: { color: Palette.onSurface, height: LINE.name },
+  nameJoined: { color: Palette.onSurfaceMuted },
+  psnId: { color: Palette.onSurfaceMuted, height: LINE.psn },
+  foot: {
+    height: LINE.foot,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   cta: { color: Palette.onSurface },
-  indicator: {
-    width: 22,
-    height: 22,
+  ctaSelected: { color: Palette.primaryText },
+  ctaJoined: { color: Palette.onSurfaceDim },
+  radio: {
+    width: RADIO,
+    height: RADIO,
     borderRadius: Radius.full,
     borderWidth: 1.5,
-    borderColor: alpha(Palette.outline, 0.8),
+    borderColor: Palette.onSurfaceDim,
     alignItems: "center",
     justifyContent: "center",
   },
-  indicatorOn: {
+  radioOn: {
     backgroundColor: Palette.primary,
     borderColor: Palette.primary,
   },
-  skeleton: {
-    borderColor: alpha(Palette.outlineVariant, 0.25),
-    backgroundColor: alpha(Palette.surfaceContainer, 0.5),
-  },
+  radioJoined: { borderColor: alpha(Palette.onSurfaceDim, 0.35) },
   bone: {
-    borderRadius: Radius.full,
-    backgroundColor: alpha(Palette.surfaceContainerHighest, 0.7),
+    borderRadius: Radius.sm,
+    backgroundColor: "rgba(255,255,255,0.09)",
   },
-  boneFaint: {
-    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.7),
-  },
+  boneFaint: { backgroundColor: "rgba(255,255,255,0.06)" },
 });

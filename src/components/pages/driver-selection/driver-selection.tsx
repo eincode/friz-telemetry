@@ -2,10 +2,10 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Driver, DriverCard } from "@/components/ui/driver-card";
-import { Palette, Space } from "@/constants/theme";
+import { Palette, Space, TABULAR } from "@/constants/theme";
 
-/** Room around the cards for the selected card's outer ring. */
-const RING_ROOM = 6;
+/** One width for every driver card and skeleton so rows never reflow. */
+export const DRIVER_CARD_WIDTH = 204;
 
 export function DriverSelection({
   drivers,
@@ -26,11 +26,11 @@ export function DriverSelection({
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.scroll}
-        contentContainerStyle={styles.scrollGrid}
+        contentContainerStyle={styles.row}
         /* Landscape gives width, not height: page through cards sideways. */
       >
         {drivers.map((d, index) => (
-          <View key={d.id} style={styles.scrollCell}>
+          <View key={d.id} style={styles.cell}>
             <DriverCard
               fullName={d.fullName}
               psnId={d.psnId}
@@ -44,28 +44,26 @@ export function DriverSelection({
         ))}
       </ScrollView>
 
-      <View style={styles.pagerRow}>
-        <ThemedText variant="bodyMd" style={styles.pagerText}>
-          Swipe for more ·{" "}
-          <ThemedText variant="monoSm" style={styles.pagerCount}>
+      <View style={styles.footer}>
+        <ThemedText variant="labelMd" style={styles.footerText}>
+          <ThemedText variant="labelMd" style={styles.count}>
             {total}
           </ThemedText>{" "}
-          registered drivers
+          registered drivers · Swipe for more
         </ThemedText>
       </View>
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { marginHorizontal: -RING_ROOM, marginVertical: -RING_ROOM },
-  scrollGrid: { gap: Space.lg, padding: RING_ROOM },
-  scrollCell: { width: 204 },
-  pagerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  pagerText: { color: Palette.onSurfaceVariant },
-  pagerCount: { color: Palette.onSurface },
+export const gridStyles = StyleSheet.create({
+  /* Shared with DriverLoading so skeletons sit exactly where cards will. */
+  scroll: { flexGrow: 0 },
+  row: { gap: Space.lg },
+  cell: { width: DRIVER_CARD_WIDTH },
+  footer: { minHeight: 16, flexDirection: "row", alignItems: "center" },
+  footerText: { color: Palette.onSurfaceMuted },
+  count: { color: Palette.onSurface, fontVariant: TABULAR },
 });
+
+const styles = gridStyles;

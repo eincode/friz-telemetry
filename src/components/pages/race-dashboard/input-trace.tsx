@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 
-import { alpha, Glass, Palette, Radius } from "@/constants/theme";
+import { alpha, DataColor, Glass, Radius } from "@/constants/theme";
 
 /** One sampled pedal reading. Both channels are 0–100. */
 export interface InputSample {
@@ -11,11 +11,12 @@ export interface InputSample {
 }
 
 export const PEDAL_TRACE = {
-  throttle: { stroke: Palette.secondary, fill: alpha(Palette.secondary, 0.14) },
-  brake: { stroke: Palette.error, fill: alpha(Palette.error, 0.14) },
+  throttle: { stroke: DataColor.throttle, fill: alpha(DataColor.throttle, 0.14) },
+  brake: { stroke: DataColor.brake, fill: alpha(DataColor.brake, 0.14) },
 } as const;
 
-const GRID = alpha(Palette.outlineVariant, 0.55);
+/** Quarter gridlines: the in-card hairline. */
+const GRID = Glass.divider;
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     backgroundColor: Glass.tile.backgroundColor,
-    borderRadius: Radius.md,
+    borderRadius: Radius.base,
     overflow: "hidden",
   },
 });

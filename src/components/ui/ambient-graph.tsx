@@ -5,7 +5,7 @@ import { alpha, Palette } from "@/constants/theme";
 
 /**
  * Decorative telemetry trace behind the welcome screen: a soft, low-contrast
- * sky-cyan curve over a faded fill, with a fainter second trace for depth.
+ * indigo curve over a faded fill, with a fainter second trace for depth.
  * Static — built once at module load, never re-renders with telemetry.
  */
 
@@ -51,7 +51,7 @@ export function AmbientGraph() {
       >
         <Defs>
           <LinearGradient id="ambientFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={Palette.primary} stopOpacity={0.08} />
+            <Stop offset="0" stopColor={Palette.primary} stopOpacity={0.10} />
             <Stop offset="1" stopColor={Palette.primary} stopOpacity={0} />
           </LinearGradient>
         </Defs>
@@ -59,14 +59,14 @@ export function AmbientGraph() {
         <Path
           d={ECHO_LINE}
           fill="none"
-          stroke={alpha(Palette.outline, 0.22)}
+          stroke={alpha(Palette.onSurfaceDim, 0.14)}
           strokeWidth={1}
           vectorEffect="non-scaling-stroke"
         />
         <Path
           d={MAIN_LINE}
           fill="none"
-          stroke={alpha(Palette.primary, 0.28)}
+          stroke={alpha(Palette.primaryText, 0.30)}
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"

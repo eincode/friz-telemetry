@@ -1,24 +1,10 @@
-import { Box } from "@/components/pages/race-dashboard/box";
+import { type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+
 import { ThemedText } from "@/components/themed-text";
-import {
-  alpha,
-  DIRECTOR_STYLE,
-  type DirectorKind,
-  Fonts,
-  Motion,
-  Palette,
-  Radius,
-  Space,
-  Type,
-} from "@/constants/theme";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { GlassCard } from "@/components/ui/glass-card";
+import { SecondaryButton } from "@/components/ui/secondary-button";
+import { Palette, Space } from "@/constants/theme";
 
 export type CameraView = "replay" | "cockpit" | "hood" | "normal" | "chase";
 export type ReplayAction = "keyframe" | "back5" | "back10" | "back15";
@@ -51,142 +37,134 @@ const REPLAY_SKIPS: { id: ReplayAction; seconds: number }[] = [
   { id: "back15", seconds: 15 },
 ];
 
-/** DESIGN.md state-change: 120ms ease-out. */
-const PRESS_TIMING = { duration: Motion.stateChange.duration, easing: Easing.out(Easing.quad) };
+/**
+ * Inner padding of the director's cards. The console is a dense landscape
+ * control screen, so cards use the compact 12px step (DESIGN.md → dense stage).
+ */
+export const DIRECTOR_CARD_PADDING = Space.md;
 
 /**
- * Rounded director button: a soft tint of its kind's color (info = sky-cyan,
- * warning = amber, penalty = coral) with matching text. Press deepens the
- * tint and settles back over 120ms.
+ * A director glass card: Montserrat `headline-md` header with an optional
+ * right-aligned slot (meta text, a segmented control), then the content.
+ */
+export function DirectorCard({
+  title,
+  right,
+  children,
+  style,
+}: {
+  title: string;
+  right?: ReactNode;
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <GlassCard padding={DIRECTOR_CARD_PADDING} style={[styles.card, style]}>
+      <View style={styles.head}>
+        <ThemedText
+          variant="headlineMd"
+          numberOfLines={1}
+          accessibilityRole="header"
+          style={styles.title}
+        >
+          {title}
+        </ThemedText>
+        {right ? <View style={styles.headRight}>{right}</View> : null}
+      </View>
+      {children}
+    </GlassCard>
+  );
+}
+
+/**
+ * One momentary control. Neither camera nor replay state is shown as current
+ * (both also change in the game, so a remembered one would drift), so these
+ * are plain outlined buttons rather than a selectable segmented control.
+ * Pressed changes colour only.
  */
 function ControlButton({
   label,
-  seconds,
-  kind,
-  disabled = false,
+  accessibilityLabel,
   onPress,
 }: {
   label: string;
-  /** Leading figure, set in mono (e.g. the "5" of "5 seconds"). */
-  seconds?: number;
-  kind: DirectorKind;
-  disabled?: boolean;
+  accessibilityLabel?: string;
   onPress: () => void;
 }) {
-  const { color, border } = DIRECTOR_STYLE[kind];
-  const pressed = useSharedValue(0);
-  const rest = alpha(color, 0.12);
-  const down = alpha(color, 0.26);
-
-  const animated = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(pressed.value, [0, 1], [rest, down]),
-    transform: [{ scale: 1 - pressed.value * 0.02 }],
-  }));
-
   return (
-    <Pressable
+    <SecondaryButton
+      text={label}
       onPress={onPress}
-      onPressIn={() => {
-        pressed.set(withTiming(1, PRESS_TIMING));
-      }}
-      onPressOut={() => {
-        pressed.set(withTiming(0, PRESS_TIMING));
-      }}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={styles.pressable}
-    >
-      <Animated.View
-        style={[
-          styles.button,
-          { borderColor: border },
-          disabled ? styles.buttonDisabled : animated,
-        ]}
-      >
-        <ThemedText
-          variant="titleMd"
-          // Fixed size on purpose: adjustsFontSizeToFit shrank each label by a
-          // different amount, so long ones ("Replay camera") came out tiny.
-          numberOfLines={1}
-          style={[styles.buttonLabel, { color: disabled ? Palette.onSurfaceVariant : color }]}
-        >
-          {seconds !== undefined ? (
-            // Plain nested Text so it inherits the label color.
-            <Text style={styles.figure}>{seconds}</Text>
-          ) : null}
-          {label}
-        </ThemedText>
-      </Animated.View>
-    </Pressable>
+      accessibilityLabel={accessibilityLabel}
+      // Four buttons share a row (~80dp each), so keep side padding minimal
+      // or "Cockpit" / "Bumper" truncate. Rows stretch the buttons to height.
+      containerStyle={styles.button}
+    />
   );
 }
 
 export function CameraControl({ onSelect }: { onSelect: (camera: CameraView) => void }) {
   return (
-    <Box hue="times" label="CAMERA CONTROL" style={styles.box}>
-      <View style={styles.row}>
-        <ControlButton label="Replay camera" kind="info" onPress={() => onSelect("replay")} />
+    <DirectorCard title="Camera" style={styles.fill}>
+      <View style={styles.rows}>
+        <View style={styles.row}>
+          <ControlButton
+            label="Replay camera"
+            accessibilityLabel="Switch to replay camera"
+            onPress={() => onSelect("replay")}
+          />
+        </View>
+        <View style={styles.row}>
+          {CAMERAS.map((c) => (
+            <ControlButton
+              key={c.id}
+              label={c.label}
+              accessibilityLabel={`Switch to ${c.label.toLowerCase()} camera`}
+              onPress={() => onSelect(c.id)}
+            />
+          ))}
+        </View>
       </View>
-      <View style={styles.row}>
-        {CAMERAS.map((c) => (
-          <ControlButton key={c.id} label={c.label} kind="info" onPress={() => onSelect(c.id)} />
-        ))}
-      </View>
-    </Box>
+    </DirectorCard>
   );
 }
 
 export function ReplayControl({ onAction }: { onAction: (action: ReplayAction) => void }) {
   return (
-    <Box hue="fuel" label="REPLAY CONTROL" style={styles.box}>
-      <View style={styles.row}>
-        <ControlButton label="Set keyframe" kind="warning" onPress={() => onAction("keyframe")} />
+    <DirectorCard title="Replay" style={styles.fill}>
+      <View style={styles.rows}>
+        <View style={styles.row}>
+          <ControlButton label="Set keyframe" onPress={() => onAction("keyframe")} />
+        </View>
+        <View style={styles.row}>
+          {REPLAY_SKIPS.map((r) => (
+            <ControlButton
+              key={r.id}
+              label={`Rewind ${r.seconds}s`}
+              accessibilityLabel={`Rewind ${r.seconds} seconds`}
+              onPress={() => onAction(r.id)}
+            />
+          ))}
+        </View>
       </View>
-      <View style={styles.row}>
-        {REPLAY_SKIPS.map((r) => (
-          <ControlButton
-            key={r.id}
-            seconds={r.seconds}
-            label=" seconds"
-            kind="warning"
-            onPress={() => onAction(r.id)}
-          />
-        ))}
-      </View>
-    </Box>
+    </DirectorCard>
   );
 }
 
-/** One fixed label size for every control button, a touch under title-md. */
-const LABEL_SIZE = 15;
-const LABEL_LINE = 20;
-
 const styles = StyleSheet.create({
-  box: { flex: 1, minHeight: 0, gap: Space.sm },
-  row: { flex: 1, flexDirection: "row", gap: Space.sm },
-  pressable: { flex: 1 },
-  button: {
-    flex: 1,
-    minHeight: 40,
+  card: { gap: Space.md },
+  head: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    // Four buttons share a row (~80dp each), so keep side padding minimal or
-    // "Cockpit" / "Bumper" truncate.
-    paddingHorizontal: Space.xs,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
+    justifyContent: "space-between",
+    gap: Space.md,
+    // Same height as the standings segmented control, so card bodies align.
+    minHeight: 32,
   },
-  buttonDisabled: {
-    backgroundColor: alpha(Palette.surfaceContainerHigh, 0.4),
-    borderColor: alpha(Palette.outlineVariant, 0.25),
-    opacity: 0.5,
-  },
-  buttonLabel: { textAlign: "center", fontSize: LABEL_SIZE, lineHeight: LABEL_LINE },
-  figure: {
-    ...Type.monoMd,
-    fontFamily: Fonts.monoSemiBold,
-    fontSize: LABEL_SIZE,
-    lineHeight: LABEL_LINE,
-  },
+  title: { flexShrink: 1, color: Palette.onSurface },
+  headRight: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  fill: { flex: 1, minHeight: 0 },
+  rows: { flex: 1, minHeight: 0, gap: Space.sm },
+  row: { flex: 1, flexDirection: "row", gap: Space.sm },
+  button: { flex: 1, paddingHorizontal: Space.xs },
 });

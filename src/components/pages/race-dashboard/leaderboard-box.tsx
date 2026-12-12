@@ -1,6 +1,6 @@
-import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { Box, captionStyle, smallFigureStyle } from "@/components/pages/race-dashboard/box";
 import { ThemedText } from "@/components/themed-text";
-import { alpha, Fonts, Glass, HUE, Palette, Radius, Type } from "@/constants/theme";
+import { DataColor, Glass, Palette, Radius, Space, Type } from "@/constants/theme";
 import { OverlayStanding, SessionMode, useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
 import { formatLapTime } from "@/utils/formatLapTime";
@@ -9,11 +9,10 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 
 const MODE_LABEL: Record<SessionMode, string> = {
-  race: "RACE",
-  qualifying: "QUALIFYING",
-  practice: "PRACTICE",
+  race: "Race",
+  qualifying: "Qualifying",
+  practice: "Practice",
 };
-const LEADER = Palette.warning;
 /** Dimming for a driver whose telemetry link is down. */
 const DISCONNECTED_OPACITY = 0.4;
 /** Name and gap text for a place the game reports no connected driver in. */
@@ -40,15 +39,15 @@ interface Columns {
 }
 
 const RACE_COLUMNS: Columns = {
-  heads: ["INT", "LEADER"],
+  heads: ["Interval", "Leader"],
   // Interval: the server's game-order gap label where it has one (the same
   // text the broadcast overlay shows), else its inferred gap.
   values: (c, isLeader) =>
-    isLeader ? ["—", "LEADER"] : [c.gapText ?? formatGap(c.toAhead), formatGap(c.toLeader)],
+    isLeader ? ["—", "Leader"] : [c.gapText ?? formatGap(c.toAhead), formatGap(c.toLeader)],
 };
 
 const TIMED_COLUMNS: Columns = {
-  heads: ["BEST", "GAP"],
+  heads: ["Best", "Gap"],
   values: (c, isLeader) => [formatLapTime(c.bestLapMs), isLeader ? "—" : formatGap(c.toLeader)],
 };
 
@@ -73,11 +72,10 @@ export function LeaderboardBox() {
 
   return (
     <Box
-      hue="position"
-      label="LEADERBOARD"
+      label="Leaderboard"
       right={
         mode ? (
-          <ThemedText type="data" style={styles.mode}>
+          <ThemedText variant="labelMd" style={captionStyle}>
             {MODE_LABEL[mode]}
           </ThemedText>
         ) : null
@@ -85,22 +83,22 @@ export function LeaderboardBox() {
       style={styles.box}
     >
       {standings.length === 0 ? (
-        <ThemedText type="data" style={styles.empty}>
-          WAITING FOR DRIVERS
+        <ThemedText variant="bodySm" style={styles.empty}>
+          Waiting for drivers
         </ThemedText>
       ) : (
         <>
           <View style={styles.headRow}>
-            <ThemedText type="data" style={[styles.head, styles.posCol]}>
+            <ThemedText variant="labelSm" style={[styles.head, styles.posCol]}>
               P
             </ThemedText>
-            <ThemedText type="data" style={[styles.head, styles.nameCol]}>
-              DRIVER
+            <ThemedText variant="labelSm" style={[styles.head, styles.nameCol]}>
+              Driver
             </ThemedText>
-            <ThemedText type="data" style={[styles.head, styles.gapCol]}>
+            <ThemedText variant="labelSm" style={[styles.head, styles.gapCol]}>
               {columns.heads[0]}
             </ThemedText>
-            <ThemedText type="data" style={[styles.head, styles.gapCol]}>
+            <ThemedText variant="labelSm" style={[styles.head, styles.gapCol]}>
               {columns.heads[1]}
             </ThemedText>
           </View>
@@ -113,6 +111,7 @@ export function LeaderboardBox() {
                 : columns.values(c, isLeader);
               const dim = c.unknown && styles.unknownText;
               return (
+                // Fixed height; our row only changes tint, never layout.
                 <Animated.View
                   key={c.id}
                   layout={rowLayout}
@@ -120,32 +119,18 @@ export function LeaderboardBox() {
                   exiting={FadeOut.duration(150)}
                   style={[styles.row, isUser && styles.rowUser, !c.connected && styles.rowDisconnected]}
                 >
+                  <ThemedText style={[styles.pos, styles.posCol, isUser && styles.userText]}>{c.rank}</ThemedText>
                   <ThemedText
-                    type="data"
-                    style={[styles.pos, styles.posCol, isLeader && styles.leaderText, isUser && styles.userText]}
-                  >
-                    {c.rank}
-                  </ThemedText>
-                  <ThemedText
-                    type="label"
+                    variant="labelLg"
                     numberOfLines={1}
                     style={[styles.name, styles.nameCol, isUser && styles.userText, dim]}
                   >
                     {c.unknown ? UNKNOWN_DRIVER_NAME : (names.get(c.id) ?? `Driver ${c.id}`)}
                   </ThemedText>
-                  <ThemedText type="data" style={[styles.gap, styles.gapCol, isUser && styles.userText, dim]}>
+                  <ThemedText numberOfLines={1} style={[styles.gap, styles.gapCol, isUser && styles.userText, dim]}>
                     {first}
                   </ThemedText>
-                  <ThemedText
-                    type="data"
-                    style={[
-                      styles.gap,
-                      styles.gapCol,
-                      isLeader && mode === "race" && styles.leaderText,
-                      isUser && styles.userText,
-                      dim,
-                    ]}
-                  >
+                  <ThemedText numberOfLines={1} style={[styles.gap, styles.gapCol, isUser && styles.userText, dim]}>
                     {second}
                   </ThemedText>
                 </Animated.View>
@@ -158,51 +143,43 @@ export function LeaderboardBox() {
   );
 }
 
+/** Every row the same height, so standings never shift the layout. */
+const ROW_H = 26;
+
 const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 0 },
-  mode: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
-  empty: { ...boxLabelStyle, color: Palette.outline },
+  empty: { color: Palette.onSurfaceMuted },
   list: { flex: 1, minHeight: 0 },
-  listContent: { gap: 4 },
+  listContent: { gap: Space.xs },
   headRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 10,
+    gap: Space.sm,
+    paddingHorizontal: Space.md - 2,
   },
-  // Leaderboard headers read in amber.
-  head: { ...boxLabelStyle, color: HUE.position.label },
-  // Nested tiles: no border; our own row is tinted primary instead of outlined.
+  head: { color: Palette.onSurfaceMuted },
+  // Borderless tonal rows. Every row carries a transparent 1px border so the
+  // active tint's border on our own row doesn't move any text.
   row: {
+    height: ROW_H,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: Space.sm,
     borderRadius: Radius.base,
+    borderWidth: 1,
+    borderColor: "transparent",
     backgroundColor: Glass.tile.backgroundColor,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: Space.md - 3,
   },
-  rowUser: { backgroundColor: alpha(Palette.primary, 0.16) },
+  rowUser: Glass.cardActive,
   rowDisconnected: { opacity: DISCONNECTED_OPACITY },
   unknownText: { opacity: UNKNOWN_TEXT_OPACITY },
-  userText: { color: Palette.primary },
-  leaderText: { color: LEADER },
+  userText: { color: DataColor.self },
   posCol: { width: 18 },
   nameCol: { flex: 1, minWidth: 0 },
-  gapCol: { width: 68, textAlign: "right" },
-  pos: {
-    fontFamily: Fonts.monoSemiBold,
-    fontVariant: ["tabular-nums"],
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.onSurfaceVariant,
-  },
-  name: { ...Type.labelLg, fontSize: 13, lineHeight: 18, color: Palette.onSurface },
-  gap: {
-    fontFamily: Fonts.monoMedium,
-    fontVariant: ["tabular-nums"],
-    fontSize: 12,
-    lineHeight: 18,
-    color: Palette.onSurfaceVariant,
-  },
+  // 12px tabular: "+1:02.345" fits with room to spare.
+  gapCol: { width: 72, textAlign: "right" },
+  pos: { ...smallFigureStyle, fontFamily: Type.labelLg.fontFamily, color: Palette.onSurfaceMuted },
+  name: { color: Palette.onSurface },
+  gap: { ...smallFigureStyle, color: Palette.onSurfaceMuted },
 });

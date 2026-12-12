@@ -6,26 +6,28 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ScreenBackground } from '@/components/ui/screen-background';
-import { alpha, Glass, Palette, Radius } from '@/constants/theme';
+import { Palette, Radius } from '@/constants/theme';
 
-/** Brand mark: a rounded glass tile holding a soft cyan telemetry trace. */
-const TRACE = 'M8 34 C14 34 16 22 22 22 S30 38 36 30 S44 12 50 14 S58 26 64 22';
+/**
+ * Brand mark: an indigo tile holding a white telemetry trace — the same path
+ * as `BrandMark`, and drawn to match the native splash image
+ * (assets/images/splash-icon.png at imageWidth 96) so the hand-off is seamless.
+ */
+const TRACE = 'M4 34 C12 34 14 20 22 20 S30 40 38 30 S46 8 54 12 S62 26 68 20';
 
 function SplashMark() {
   return (
     <View style={styles.mark}>
-      <View style={styles.markHighlight} />
-      <Svg width={72} height={48} viewBox="0 0 72 48">
+      <Svg width={67.2} height={48} viewBox="0 0 72 48">
         <Path
           d={TRACE}
           fill="none"
-          stroke={Palette.primary}
-          strokeWidth={3}
+          stroke={Palette.onPrimary}
+          strokeWidth={5}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </Svg>
-      <View style={styles.pip} />
     </View>
   );
 }
@@ -90,37 +92,16 @@ export function AnimatedSplashOverlay() {
 
 const styles = StyleSheet.create({
   mark: {
-    width: 112,
-    height: 112,
-    borderRadius: Radius.xl,
+    width: 96,
+    height: 96,
+    borderRadius: Radius.base,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Glass.card.backgroundColor,
-    borderWidth: 1,
-    borderColor: Glass.card.borderColor,
-  },
-  markHighlight: {
-    position: 'absolute',
-    top: 0,
-    left: Radius.xl * 0.6,
-    right: Radius.xl * 0.6,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Glass.highlight,
-  },
-  pip: {
-    position: 'absolute',
-    top: 18,
-    right: 18,
-    width: 8,
-    height: 8,
-    borderRadius: Radius.full,
-    backgroundColor: Palette.secondary,
-    borderWidth: 2,
-    borderColor: alpha(Palette.secondary, 0.25),
+    backgroundColor: Palette.primary,
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Palette.background,
+    backgroundColor: Palette.surface,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

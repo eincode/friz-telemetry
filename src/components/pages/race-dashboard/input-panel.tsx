@@ -1,19 +1,21 @@
 import { useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Box, boxLabelStyle } from "@/components/pages/race-dashboard/box";
+import { Box, captionStyle } from "@/components/pages/race-dashboard/box";
 import { PEDAL_FILL } from "@/components/pages/race-dashboard/input-bar";
 import { InputTrace, PEDAL_TRACE } from "@/components/pages/race-dashboard/input-trace";
 import { VerticalInputBar } from "@/components/pages/race-dashboard/vertical-input-bar";
 import { ThemedText } from "@/components/themed-text";
-import { Palette } from "@/constants/theme";
+import { Radius, Space } from "@/constants/theme";
 import { INPUT_TRACE_SAMPLES, inputHistory } from "@/utils/telemetry.ts/inputHistory";
 
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendDot, { backgroundColor: color }]} />
-      <ThemedText style={styles.legendLabel}>{label}</ThemedText>
+      <ThemedText variant="labelMd" style={captionStyle}>
+        {label}
+      </ThemedText>
     </View>
   );
 }
@@ -31,13 +33,13 @@ export function InputPanel({
 
   return (
     <Box
-      hue="steering"
-      label="INPUT"
+      label="Inputs"
+      heading
       style={styles.box}
       right={
         <View style={styles.legend}>
-          <LegendDot color={PEDAL_TRACE.throttle.stroke} label="THRTL" />
-          <LegendDot color={PEDAL_TRACE.brake.stroke} label="BRK" />
+          <LegendDot color={PEDAL_TRACE.throttle.stroke} label="Throttle" />
+          <LegendDot color={PEDAL_TRACE.brake.stroke} label="Brake" />
         </View>
       }
     >
@@ -45,8 +47,8 @@ export function InputPanel({
         <InputTrace history={history} capacity={INPUT_TRACE_SAMPLES} />
 
         <View style={styles.bars}>
-          <VerticalInputBar hue="throttle" label="THRTL" value={throttle} colors={PEDAL_FILL.throttle} />
-          <VerticalInputBar hue="brake" label="BRK" value={brake} colors={PEDAL_FILL.brake} />
+          <VerticalInputBar label="Throttle" value={throttle} colors={PEDAL_FILL.throttle} />
+          <VerticalInputBar label="Brake" value={brake} colors={PEDAL_FILL.brake} />
         </View>
       </View>
     </Box>
@@ -56,10 +58,9 @@ export function InputPanel({
 const styles = StyleSheet.create({
   // Leaves the tyre and fuel cards below room for their tiles on the stage.
   box: { height: 148 },
-  row: { flex: 1, minHeight: 0, flexDirection: "row", gap: 12 },
-  bars: { width: 96, flexDirection: "row", gap: 8 },
-  legend: { flexDirection: "row", gap: 12 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 6, height: 6, borderRadius: 3 },
-  legendLabel: { ...boxLabelStyle, color: Palette.onSurfaceVariant },
+  row: { flex: 1, minHeight: 0, flexDirection: "row", gap: Space.md },
+  bars: { width: 96, flexDirection: "row", gap: Space.sm },
+  legend: { flexDirection: "row", gap: Space.md },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: Space.xs + 2 },
+  legendDot: { width: 6, height: 6, borderRadius: Radius.full },
 });
