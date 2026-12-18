@@ -2,7 +2,7 @@
   "expo": {
     "name": "friz-telemetry",
     "slug": "friz-telemetry",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "landscape",
     "icon": "./assets/images/icon.png",
     "scheme": "friztelemetry",
