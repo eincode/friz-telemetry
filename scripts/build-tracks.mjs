@@ -13,13 +13,15 @@
  * An optional "name" in track.json overrides the display name derived from
  * the folder id.
  *
- * Usage: npm run tracks
+ * Usage: npm run tracks [-- <tracks dir>]
+ *   e.g. npm run tracks -- ../gt7-telemetry-server/tracks
+ * The tracks dir defaults to assets/tracks.
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SRC = "assets/tracks";
+const SRC = process.argv[2] ?? "assets/tracks";
 const OUT = "src/data/tracks.generated.json";
 
 const round = (v) => Math.round(v * 10) / 10;
