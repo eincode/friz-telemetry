@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { parseDirectorFrame, useDirectorMessageStore } from "@/store/directorMessageStore";
+
 export type TelemetryServerConnectionStatus =
   | "idle"
   | "connecting"
@@ -144,10 +146,16 @@ export const useTelemetryServerStore = create<TelemetryServerConnectionState>(
       ws.onerror = () => onDrop(ws, new Error(`WebSocket error for ${url}`));
       ws.onclose = () => onDrop(ws, null);
 
-      // Acks: a text frame holding the count of frames the server received.
+      // Text frames: acks (the count of frames the server received, after
+      // every packet, so kept cheap) or a JSON race-director message.
       ws.onmessage = (e) => {
         if (get().ws !== ws) return;
         if (typeof e.data !== "string") return;
+        if (e.data.charCodeAt(0) === 123 /* "{" */) {
+          const message = parseDirectorFrame(e.data);
+          if (message) useDirectorMessageStore.getState().push(message);
+          return;
+        }
         const count = Number(e.data);
         if (!Number.isFinite(count)) return;
         acked = count;
@@ -245,6 +253,8 @@ export const useTelemetryServerStore = create<TelemetryServerConnectionState>(
         if (ws) detach(ws);
         clearStaleTimer();
         pending = null;
+        // Leaving the session: pending director messages no longer apply.
+        useDirectorMessageStore.getState().clear();
         set({ status: "idle", ws: null, error: null, sending: false });
       },
 

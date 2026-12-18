@@ -56,6 +56,7 @@ text. Accent **text and icons** on dark glass use `primary-text` (`#8f9bff`,
 - **Focus ring:** `2px` `#8f9bff`, `2px` offset (keyboard/web and TV focus).
 - **Danger / destructive:** text and icons `#ff6b6b`, pressed tint `rgba(255, 107, 107, 0.12)`, outlined or ghost. A solid `#d93a3a` fill with white text only for a final confirmation.
 - **Offline / inactive:** `#9ca3af` with a hollow dot (`1.5px` border, transparent fill) — never red.
+- **Race-director popup:** the message level colours the code tag, drain bar and border and names the headline (`Info`, `Warning`, `Penalty`). Info is neutral `on-surface-muted` and steady; warning is `waiting`; penalty is `penalty` (`#ff9e9e`), a pastel red kept apart from `destructive` so a penalty reads as a notice, not an error. Warning and penalty also get a full-height level-coloured bar on each side, running from a 16 px gap beside the card to the screen edge, and flash (see Motion); info has no side bars. Auto-dismiss after 6 s / 10 s / 15 s; a tap dismisses.
 - **WCAG AA:** normal text ≥ 4.5:1; large text, switch tracks, input borders and focus rings ≥ 3:1.
 
 ```yaml
@@ -84,6 +85,7 @@ colors:
   destructive: "#ff6b6b"
   destructive-fill: "#d93a3a"
   on-destructive: "#333333"
+  penalty: "#ff9e9e"          # app extension: race-director penalty popup only
   outline: "#323640"
   outline-strong: "#6b707b"   # app extension: input / checkbox / switch edges, ≥ 3:1 on glass
 ```
@@ -269,6 +271,11 @@ motion:
 
 Pressed states change colour (e.g. `primary` → `primary-pressed`), not scale
 or position. Loading uses one calm skeleton shimmer per item.
+
+Race-director warning and penalty popups flash their border, code tag,
+drain bar and side bars (side bars 20–100% opacity): an eased opacity pulse
+at 1.25 flashes a second, under WCAG's three per second. With reduce motion
+on they hold a steady colour; info never flashes. Enter and exit use `modal-enter` / `modal-exit`.
 
 ---
 

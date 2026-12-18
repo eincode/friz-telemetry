@@ -46,6 +46,8 @@ const ROLES = {
   destructiveFill: "#d93a3a",
   destructivePressed: "#bf3030",
   onDestructive: "#333333",
+  /** Race-director penalty: a pastel red, softer than `destructive`, for a notice rather than an error. */
+  penalty: "#ff9e9e",
   outline: "#323640",
   /** Control edges (inputs, checkboxes, switch tracks): ≥ 3:1 on glass. */
   outlineStrong: "#6b707b",
@@ -255,28 +257,36 @@ export function tyreBand(temp: number): TyreBandName {
   return "OVERHEAT";
 }
 
-export type DirectorKind = "info" | "warning" | "penalty";
+export type DirectorLevel = "info" | "warning" | "penalty";
 
+/**
+ * Race-director popup per message level. `label` is the popup headline,
+ * `code` the uppercase tag. `flash` levels pulse the border, tag and drain
+ * bar (≤ 2 Hz, steady under reduce motion); info stays calm and neutral.
+ */
 export const DIRECTOR_STYLE: Record<
-  DirectorKind,
-  { code: string; color: string; border: string; stripe: string }
+  DirectorLevel,
+  { label: string; code: string; color: string; border: string; flash: boolean }
 > = {
   info: {
+    label: "Info",
     code: "INFO",
-    color: ROLES.primaryText,
-    border: alpha(ROLES.primaryText, 0.45),
-    stripe: ROLES.primaryText,
+    color: ROLES.onSurfaceMuted,
+    border: alpha(ROLES.onSurfaceMuted, 0.35),
+    flash: false,
   },
   warning: {
+    label: "Warning",
     code: "WARN",
     color: ROLES.waiting,
     border: alpha(ROLES.waiting, 0.45),
-    stripe: ROLES.waiting,
+    flash: true,
   },
   penalty: {
+    label: "Penalty",
     code: "PEN",
-    color: ROLES.destructive,
-    border: alpha(ROLES.destructive, 0.45),
-    stripe: ROLES.destructive,
+    color: ROLES.penalty,
+    border: alpha(ROLES.penalty, 0.45),
+    flash: true,
   },
 };

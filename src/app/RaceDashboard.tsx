@@ -8,7 +8,7 @@ import { DashView6 } from "@/components/pages/race-dashboard/dash-view-6";
 import { DashView7 } from "@/components/pages/race-dashboard/dash-view-7";
 import { DashView8 } from "@/components/pages/race-dashboard/dash-view-8";
 import { DashView9 } from "@/components/pages/race-dashboard/dash-view-9";
-import { DirectorMessage, DirectorPopup } from "@/components/pages/race-dashboard/director-popup";
+import { DirectorPopup } from "@/components/pages/race-dashboard/director-popup";
 import { GapBox } from "@/components/pages/race-dashboard/gap-box";
 import { LeaderboardBox } from "@/components/pages/race-dashboard/leaderboard-box";
 import { ManagerScreen } from "@/components/pages/race-dashboard/manager-screen";
@@ -23,6 +23,7 @@ import { ScreenBackground } from "@/components/ui/screen-background";
 import { Space } from "@/constants/theme";
 import { useTelemetryMapped } from "@/hooks/use-telemetry-mapped";
 import { useConsoleConnectionStore } from "@/store/consoleConnectionStore";
+import { DirectorMessage, selectCurrentDirectorMessage, useDirectorMessageStore } from "@/store/directorMessageStore";
 import { useOverlayStore } from "@/store/overlayStore";
 import { useServerStore } from "@/store/serverStore";
 import { useTelemetryServerStore } from "@/store/telemetryServerStore";
@@ -326,27 +327,14 @@ export default function TelemetryDashboardScreen() {
   // shrinks a page below its padding, so the padded pages came out wider
   // than the unpadded dashboard and the later pages sat off-centre.
   const pageStyle = useAnimatedStyle(() => ({ width: pageW.value }));
-  const [directorMessage] = useState<DirectorMessage>({
-    kind: "info",
-    title: "Tip",
-    body: "Swipe up or down on the dashboard to cycle through its views. Triple-tap anywhere to go back to the previous screen.",
-  });
+  // Race-director messages from the relay, oldest first; one shows at a time.
+  const directorMessage = useDirectorMessageStore(selectCurrentDirectorMessage);
 
   const insets = useSafeAreaInsets();
   const pad: ViewStyle = {
     paddingLeft: Math.max(Space.lg, insets.left),
     paddingRight: Math.max(Space.lg, insets.right),
   };
-
-  // Dismissal is remembered per message, so a new message shows again
-  // without resetting state in an effect.
-  const [dismissedMessage, setDismissedMessage] = useState<DirectorMessage | null>(null);
-  const dismissed = dismissedMessage === directorMessage;
-
-  // Stable, so the memoised popup skips the per-packet re-renders.
-  const dismiss = useCallback(() => {
-    setDismissedMessage(directorMessage);
-  }, [directorMessage]);
 
   return (
     <GestureHandlerRootView>
@@ -394,9 +382,6 @@ export default function TelemetryDashboardScreen() {
 
               {/* Over the pager, so it stays put while the views slide. */}
               {shows(1) ? <PitOverlay style={{ right: pad.paddingRight as number }} /> : null}
-              {shows(1) && directorMessage && !dismissed ? (
-                <LiveDirectorPopup message={directorMessage} onDismiss={dismiss} />
-              ) : null}
             </Animated.View>
 
             {/* Swipe-right page — Map, with the leaderboard in a server session. */}
@@ -414,6 +399,11 @@ export default function TelemetryDashboardScreen() {
 
           {/* Over the pagers, so they stay put while the pages slide. */}
           <NavArrows touches={touches} directions={arrowDirections} onPress={onArrow} />
+
+          {/* Over everything, on every page and view, so a director message is
+              seen wherever the driver is. Keyed by id: each message plays its
+              own enter and exit and restarts the dismiss timer. */}
+          {directorMessage ? <LiveDirectorPopup key={directorMessage.id} message={directorMessage} /> : null}
         </View>
       </GestureDetector>
     </GestureHandlerRootView>
@@ -493,7 +483,10 @@ function MapPage({ inSession }: { inSession: boolean }) {
  * Feeds the memoised popup its lap and clock. Only these two values are
  * selected, so the popup re-renders when they change, not on every packet.
  */
-function LiveDirectorPopup({ message, onDismiss }: { message: DirectorMessage; onDismiss: () => void }) {
+function LiveDirectorPopup({ message }: { message: DirectorMessage }) {
+  const dismiss = useDirectorMessageStore((s) => s.dismiss);
+  // Stable, so the memoised popup skips the per-packet re-renders.
+  const onDismiss = useCallback(() => dismiss(message.id), [dismiss, message.id]);
   const lap = useConsoleConnectionStore((s) => Math.max(0, s.telemetry?.lapCount ?? 0));
   const elapsed = useConsoleConnectionStore((s) => formatLapTime(s.telemetry?.currentLap ?? 0).slice(0, 4));
   return <DirectorPopup message={message} lap={lap} elapsed={elapsed} onDismiss={onDismiss} />;
