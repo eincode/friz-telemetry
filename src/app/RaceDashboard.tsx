@@ -322,6 +322,10 @@ export default function TelemetryDashboardScreen() {
     width: pageW.value * (lastPage + 1),
     transform: [{ translateX: translateX.value }],
   }));
+  // Every page is exactly one viewport wide. With `flex: 1` Yoga never
+  // shrinks a page below its padding, so the padded pages came out wider
+  // than the unpadded dashboard and the later pages sat off-centre.
+  const pageStyle = useAnimatedStyle(() => ({ width: pageW.value }));
   const [directorMessage] = useState<DirectorMessage>({
     kind: "info",
     title: "Tip",
@@ -353,16 +357,16 @@ export default function TelemetryDashboardScreen() {
           </Animated.View>
           <Animated.View style={[styles.pager, pagerStyle]}>
             {/* Swipe-left page — Manager */}
-            <View style={[styles.root, pad]}>
+            <Animated.View style={[styles.root, styles.page, pad, pageStyle]}>
               <ScaledStage>{shows(0) ? <ManagerPage /> : null}</ScaledStage>
-            </View>
+            </Animated.View>
 
             {/* Dashboard — a vertical pager of views. Only the selected view
                 is mounted; while a vertical swipe is under way the views
                 above and below it are too, so they slide in with their
                 content. Slots are keyed and placed by their absolute index,
                 so the view that slid in stays mounted where it is. */}
-            <View style={styles.dashPage} onLayout={onDashLayout}>
+            <Animated.View style={[styles.dashPage, styles.page, pageStyle]} onLayout={onDashLayout}>
               <Animated.View style={[styles.dashColumn, dashColumnStyle]}>
                 {dashH > 0
                   ? [viewIdx - 1, viewIdx, viewIdx + 1].map((i) => {
@@ -393,13 +397,19 @@ export default function TelemetryDashboardScreen() {
               {shows(1) && directorMessage && !dismissed ? (
                 <LiveDirectorPopup message={directorMessage} onDismiss={dismiss} />
               ) : null}
-            </View>
+            </Animated.View>
 
             {/* Swipe-right page — Map, with the leaderboard in a server session. */}
-            <View style={[styles.root, styles.mapPage, pad]}>{shows(2) ? <MapPage inSession={!!token} /> : null}</View>
+            <Animated.View style={[styles.root, styles.page, styles.mapPage, pad, pageStyle]}>
+              {shows(2) ? <MapPage inSession={!!token} /> : null}
+            </Animated.View>
 
             {/* Swipe-right page — Proximity radar, server session only. */}
-            {token ? <View style={[styles.root, pad]}>{shows(3) ? <RadarBox /> : null}</View> : null}
+            {token ? (
+              <Animated.View style={[styles.root, styles.page, pad, pageStyle]}>
+                {shows(3) ? <RadarBox /> : null}
+              </Animated.View>
+            ) : null}
           </Animated.View>
 
           {/* Over the pagers, so they stay put while the pages slide. */}
@@ -502,6 +512,9 @@ const styles = StyleSheet.create({
     gap: STAGE_GAP,
   },
   stage: { gap: STAGE_GAP },
+  // A pager page: sized by `pageStyle`, never grown or shrunk by the row.
+  // `flex: 0` replaces `root`'s `flex: 1` whole (grow, shrink and basis).
+  page: { flex: 0 },
   dashPage: { flex: 1, overflow: "hidden" },
   dashColumn: { flex: 1 },
   dashSlot: { position: "absolute", left: 0, right: 0 },
