@@ -7,6 +7,8 @@ export interface RosterEntry {
   name: string;
   country: string;
   psnId: string;
+  /** Set while the driver has a photo; changes on every upload. */
+  photoVersion?: number;
 }
 
 export interface Session {

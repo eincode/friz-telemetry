@@ -3,8 +3,8 @@ import { DriverSelection } from "@/components/pages/driver-selection/driver-sele
 import { EmptyDriver } from "@/components/pages/driver-selection/empty-driver";
 import {
   ChangeServerAction,
+  ScreenTitle,
   ServerStatus,
-  TitleRow,
 } from "@/components/pages/driver-selection/title-row";
 import { Driver } from "@/components/ui/driver-card";
 import { ScreenBackground } from "@/components/ui/screen-background";
@@ -98,22 +98,23 @@ export default function DriverSelectionScreen() {
 
   const isEmpty = driverState === "empty";
   const isLoading = driverState === "loading";
-  const total = drivers.length;
 
   return (
     <View style={styles.root}>
       <ScreenBackground />
       <TopBar
         style={pad}
+        brand={false}
         left={<ChangeServerAction onPress={router.back} />}
+        center={
+          <ScreenTitle
+            selectedCountdown={countdown}
+            joining={joinSession.isPending}
+          />
+        }
         right={<ServerStatus />}
       />
       <View style={[styles.body, pad]}>
-        <TitleRow
-          selectedCountdown={countdown}
-          joining={joinSession.isPending}
-        />
-
         {isLoading ? (
           <DriverLoading />
         ) : isEmpty ? (
@@ -123,7 +124,6 @@ export default function DriverSelectionScreen() {
             drivers={drivers}
             selectedId={selectedId}
             onSelect={confirm}
-            total={total}
             disabled={joinSession.isPending}
           />
         )}

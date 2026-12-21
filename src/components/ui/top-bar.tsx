@@ -7,26 +7,40 @@ import { Glass, Palette, Radius, Space } from "@/constants/theme";
 
 /**
  * App bar (DESIGN.md → Layout): 56px, transparent over the canvas with a
- * bottom hairline. Brand mark + wordmark on the left; `left` content follows
- * the brand (e.g. a ghost Back action); `right` holds borderless status
- * indicators and quiet ghost actions.
+ * bottom hairline. Brand mark + wordmark on the left (`brand={false}` drops
+ * them); `left` content follows the brand (e.g. a ghost Back action);
+ * `center` is a screen title, centred on the bar; `right` holds borderless
+ * status indicators and quiet ghost actions.
  */
 export function TopBar({
   style,
+  brand = true,
   left,
+  center,
   right,
 }: {
   style?: StyleProp<ViewStyle>;
+  brand?: boolean;
   left?: ReactNode;
+  center?: ReactNode;
   right?: ReactNode;
 }) {
   return (
     <View style={[styles.header, style]}>
+      {center ? (
+        <View pointerEvents="none" style={styles.center}>
+          {center}
+        </View>
+      ) : null}
       <View style={styles.side}>
-        <BrandMark />
-        <ThemedText variant="headlineMd" style={styles.title}>
-          Friz Telemetry
-        </ThemedText>
+        {brand ? (
+          <>
+            <BrandMark />
+            <ThemedText variant="headlineMd" style={styles.title}>
+              Friz Telemetry
+            </ThemedText>
+          </>
+        ) : null}
         {left}
       </View>
       {right ? <View style={[styles.side, styles.right]}>{right}</View> : null}
@@ -62,6 +76,13 @@ const styles = StyleSheet.create({
     borderBottomColor: Glass.divider,
   },
   side: { flexDirection: "row", alignItems: "center", gap: Space.md },
+  // Full-width layer under the sides, so the title is centred on the bar
+  // whatever the sides hold.
+  center: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   right: { gap: Space.lg },
   mark: {
     borderRadius: Radius.base,

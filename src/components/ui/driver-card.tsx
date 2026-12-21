@@ -4,6 +4,7 @@ import { StatusIndicator } from "@/components/ui/status-indicator";
 import { Sweep } from "@/components/ui/sweep";
 import {
   alpha,
+  Fonts,
   Glass,
   Motion,
   Palette,
@@ -11,6 +12,9 @@ import {
   Space,
   TABULAR,
 } from "@/constants/theme";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -25,6 +29,8 @@ export interface Driver {
   fullName: string;
   psnId: string;
   hasJoinedSession: boolean;
+  /** Relay photo URL; absent when the driver has none. */
+  photoUrl?: string;
 }
 
 const PRESS_TIMING = {
@@ -39,12 +45,29 @@ const PRESS_TIMING = {
  */
 const LINE = {
   meta: 16, // labelMd — driver number + status
-  name: 20, // titleMd
+  name: 30, // headlineLg — first name
+  surname: 18, // labelLg — the rest of the name
   psn: 18, // bodySm
   foot: 20, // the select radio (labelLg is 18)
 } as const;
 
 const RADIO = 20;
+
+/** "Adam Alamsyah" → ["Adam", "Alamsyah"]: big first line, small second. */
+function splitName(fullName: string): [string, string] {
+  const [first = "", ...rest] = fullName.trim().split(/\s+/);
+  return [first, rest.join(" ")];
+}
+
+/** Up to two initials for a driver without a photo. */
+function initialsOf(fullName: string) {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 /**
  * A selectable driver (DESIGN.md → row-level choices): the whole glass card
@@ -56,6 +79,7 @@ export function DriverCard({
   fullName,
   psnId,
   hasJoinedSession,
+  photoUrl,
   index,
   selected = false,
   disabled = false,
@@ -64,12 +88,17 @@ export function DriverCard({
   fullName: string;
   psnId: string;
   hasJoinedSession: boolean;
+  photoUrl?: string;
   index: number;
   selected?: boolean;
   disabled?: boolean;
   onPress?: () => void;
 }) {
   const pressed = useSharedValue(0);
+  const [firstName, surname] = splitName(fullName);
+  // Fall back to initials if the relay drops it (session reset, driver removed).
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showPhoto = !!photoUrl && failedUrl !== photoUrl;
   const driverNumber = String(index + 1).padStart(2, "0");
   const joinedText = hasJoinedSession ? "JOINED" : "NOT JOINED";
   const isDisabled = disabled || hasJoinedSession;
@@ -78,7 +107,11 @@ export function DriverCard({
     opacity: pressed.value,
   }));
 
-  const cta = hasJoinedSession ? "In session" : selected ? "Selected" : "Select";
+  const cta = hasJoinedSession
+    ? "In session"
+    : selected
+      ? "Selected"
+      : "Select";
 
   return (
     <Pressable
@@ -97,6 +130,40 @@ export function DriverCard({
       accessibilityLabel={`Driver ${driverNumber} ${fullName}, ${psnId || "no PSN ID"}, ${joinedText}`}
       style={[styles.card, selected && Glass.cardActive]}
     >
+      {/* Full-bleed portrait behind everything, anchored to the top so heads
+          are never cut; fades into the card for the text below. */}
+      <View
+        pointerEvents="none"
+        style={[styles.backdrop, hasJoinedSession && styles.backdropJoined]}
+      >
+        {showPhoto ? (
+          <Image
+            source={{ uri: photoUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition="top"
+            transition={Motion.stateChange.duration}
+            onError={() => setFailedUrl(photoUrl)}
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <ThemedText style={styles.initials}>
+            {initialsOf(fullName)}
+          </ThemedText>
+        )}
+      </View>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[alpha(Palette.surface, 0.55), "transparent"]}
+        locations={[0, 1]}
+        style={styles.topFade}
+      />
+      <LinearGradient
+        pointerEvents="none"
+        colors={["transparent", alpha(Palette.surface, 0.94)]}
+        locations={[0.35, 0.8]}
+        style={StyleSheet.absoluteFill}
+      />
       <View pointerEvents="none" style={styles.highlight} />
       <Animated.View
         pointerEvents="none"
@@ -117,13 +184,20 @@ export function DriverCard({
         />
       </View>
 
-      <View style={styles.identity}>
+      <View style={styles.spacer} />
+
+      <View>
         <ThemedText
-          variant="titleMd"
+          variant="headlineLg"
           style={[styles.name, hasJoinedSession && styles.nameJoined]}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
         >
-          {fullName}
+          {firstName}
+        </ThemedText>
+        <ThemedText variant="labelLg" style={styles.surname} numberOfLines={1}>
+          {surname}
         </ThemedText>
         <ThemedText variant="bodySm" style={styles.psnId} numberOfLines={1}>
           {psnId || "—"}
@@ -189,17 +263,35 @@ export function SkeletonCard() {
         <View style={[styles.bone, { width: 18, height: 10 }]} />
         <View style={[styles.bone, { width: 64, height: 10 }]} />
       </View>
-      <View style={styles.identity}>
+      <View style={styles.spacer} />
+      <View>
         <View style={styles.nameLine}>
-          <View style={[styles.bone, { width: "72%", height: 12 }]} />
+          <View style={[styles.bone, { width: "56%", height: 18 }]} />
+        </View>
+        <View style={styles.surnameLine}>
+          <View
+            style={[
+              styles.bone,
+              styles.boneFaint,
+              { width: "64%", height: 10 },
+            ]}
+          />
         </View>
         <View style={styles.psnLine}>
-          <View style={[styles.bone, styles.boneFaint, { width: "48%", height: 10 }]} />
+          <View
+            style={[
+              styles.bone,
+              styles.boneFaint,
+              { width: "48%", height: 10 },
+            ]}
+          />
         </View>
       </View>
       <Divider />
       <View style={styles.foot}>
-        <View style={[styles.bone, styles.boneFaint, { width: 44, height: 10 }]} />
+        <View
+          style={[styles.bone, styles.boneFaint, { width: 44, height: 10 }]}
+        />
         <View style={[styles.radio, styles.radioJoined]} />
       </View>
     </View>
@@ -207,11 +299,11 @@ export function SkeletonCard() {
 }
 
 const styles = StyleSheet.create({
-  // Natural height, not `flex: 1`: in the horizontal ScrollView row nothing
-  // gives the cell a height, so a flexing card collapses to zero and clips.
-  // Every line box below is fixed, so all cards come out the same height.
+  // Fills its cell, which the row stretches to the screen's height; the
+  // photo slot takes whatever the fixed line boxes leave over.
   card: {
     ...Glass.card,
+    flex: 1,
     gap: Space.md,
     padding: Space.lg,
     overflow: "hidden",
@@ -239,12 +331,42 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   number: { color: Palette.onSurfaceDim, fontVariant: TABULAR },
-  identity: { gap: Space.xs },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backdropJoined: { opacity: 0.5 },
+  topFade: { position: "absolute", top: 0, left: 0, right: 0, height: 72 },
+  initials: {
+    fontFamily: Fonts.display,
+    fontSize: 56,
+    lineHeight: 64,
+    color: alpha(Palette.onSurfaceDim, 0.5),
+    // Sit above the name block, not dead centre behind it.
+    marginBottom: 96,
+  },
+  spacer: { flex: 1 },
   nameLine: { height: LINE.name, justifyContent: "center" },
-  psnLine: { height: LINE.psn, justifyContent: "center" },
-  name: { color: Palette.onSurface, height: LINE.name },
+  surnameLine: { height: LINE.surname, justifyContent: "center" },
+  psnLine: { height: LINE.psn, justifyContent: "center", marginTop: Space.xs },
+  name: {
+    color: Palette.onSurface,
+    height: LINE.name,
+    textTransform: "uppercase",
+  },
   nameJoined: { color: Palette.onSurfaceMuted },
-  psnId: { color: Palette.onSurfaceMuted, height: LINE.psn },
+  surname: {
+    color: Palette.onSurfaceMuted,
+    height: LINE.surname,
+    textTransform: "uppercase",
+    letterSpacing: 1.6,
+  },
+  psnId: {
+    color: Palette.primaryText,
+    height: LINE.psn,
+    marginTop: Space.xs,
+  },
   foot: {
     height: LINE.foot,
     flexDirection: "row",
